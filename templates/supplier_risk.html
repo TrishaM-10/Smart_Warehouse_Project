@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Supplier Risk Prediction | Smart Warehouse</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .supplier-risk-page {
+            padding: 25px;
+        }
+
+        .page-heading {
+            margin-bottom: 25px;
+        }
+
+        .page-heading h1 {
+            color: #174d38;
+            font-size: 26px;
+            margin-bottom: 8px;
+        }
+
+        .page-heading p {
+            color: #777;
+            margin: 0;
+        }
+
+        /* Summary Cards */
+
+        .risk-summary {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(140px, 1fr));
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .risk-card {
+            background: #fff;
+            padding: 22px;
+            border-radius: 12px;
+            border: 1px solid #e5ebe7;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+        }
+
+        .risk-card p {
+            color: #777;
+            margin: 0 0 12px;
+            font-size: 14px;
+        }
+
+        .risk-card h2 {
+            margin: 0;
+            font-size: 28px;
+            color: #174d38;
+        }
+
+        .risk-card.low h2 {
+            color: #198754;
+        }
+
+        .risk-card.medium h2 {
+            color: #d69e00;
+        }
+
+        .risk-card.high h2 {
+            color: #dc3545;
+        }
+
+        .risk-card.unassigned h2 {
+            color: #7044a3;
+        }
+
+        /* Table */
+
+        .supplier-table-card {
+            background: #fff;
+            padding: 22px;
+            border-radius: 12px;
+            border: 1px solid #e5ebe7;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+            overflow-x: auto;
+        }
+
+        .supplier-table-card h2 {
+            color: #174d38;
+            font-size: 19px;
+            margin: 0 0 18px;
+        }
+
+        .supplier-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 900px;
+        }
+
+        .supplier-table th {
+            background: #edf5f0;
+            color: #174d38;
+            text-align: left;
+            padding: 14px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            border-bottom: 1px solid #dce9e0;
+        }
+
+        .supplier-table td {
+            padding: 15px 16px;
+            border-bottom: 1px solid #edf0ee;
+            color: #444;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .supplier-table tbody tr:nth-child(even) {
+            background: #fafcfb;
+        }
+
+        .supplier-table tbody tr:hover {
+            background: #f0f7f2;
+        }
+
+        .supplier-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .supplier-table th:first-child,
+        .supplier-table td:first-child {
+            text-align: center;
+            width: 55px;
+        }
+
+        .supplier-table th:nth-child(5),
+        .supplier-table td:nth-child(5),
+        .supplier-table th:nth-child(6),
+        .supplier-table td:nth-child(6) {
+            text-align: center;
+        }
+
+        /* Risk Badges */
+
+        .risk-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .risk-low {
+            background: #d9f2e3;
+            color: #167344;
+        }
+
+        .risk-medium {
+            background: #fff1c9;
+            color: #946c00;
+        }
+
+        .risk-high {
+            background: #fbdada;
+            color: #b42318;
+        }
+
+        .risk-unassigned {
+            background: #f0eafa;
+            color: #7044a3;
+        }
+
+        .risk-score {
+            font-weight: 600;
+        }
+
+        .risk-reason {
+            color: #718078;
+            font-size: 12px;
+            white-space: normal !important;
+            min-width: 190px;
+        }
+
+        /* Information */
+
+        .risk-info {
+            background: #f0f7f2;
+            border-left: 4px solid #28784e;
+            padding: 16px 18px;
+            margin-top: 22px;
+            border-radius: 7px;
+            color: #43574a;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        @media (max-width: 1100px) {
+            .risk-summary {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 700px) {
+            .risk-summary {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 500px) {
+            .risk-summary {
+                grid-template-columns: 1fr;
+            }
+
+            .supplier-risk-page {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    {% include 'sidebar.html' %}
+
+    <main class="main-content">
+
+        <div class="supplier-risk-page">
+
+            <div class="page-heading">
+                <h1>Supplier Risk Prediction</h1>
+                <p>
+                    Evaluate supplier risk using delivery lead time
+                    and product dependency.
+                </p>
+            </div>
+
+            <!-- SUMMARY CARDS -->
+
+            <div class="risk-summary">
+
+                <div class="risk-card">
+                    <p>Total Suppliers</p>
+                    <h2>{{ summary.total_suppliers }}</h2>
+                </div>
+
+                <div class="risk-card low">
+                    <p>Low Risk</p>
+                    <h2>{{ summary.low_risk }}</h2>
+                </div>
+
+                <div class="risk-card medium">
+                    <p>Medium Risk</p>
+                    <h2>{{ summary.medium_risk }}</h2>
+                </div>
+
+                <div class="risk-card high">
+                    <p>High Risk</p>
+                    <h2>{{ summary.high_risk }}</h2>
+                </div>
+
+                <div class="risk-card unassigned">
+                    <p>Unassigned Suppliers</p>
+                    <h2>{{ summary.unassigned_count }}</h2>
+                </div>
+
+            </div>
+
+            <!-- SUPPLIER RISK TABLE -->
+
+            <div class="supplier-table-card">
+
+                <h2>Supplier Risk Analysis</h2>
+
+                <table class="supplier-table">
+
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Supplier Name</th>
+                            <th>Contact Person</th>
+                            <th>Phone</th>
+                            <th>Delivery Lead Time</th>
+                            <th>Products Supplied</th>
+                            <th>Risk Score</th>
+                            <th>Risk Level</th>
+                            <th>Risk Reason</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for supplier in suppliers %}
+
+                        <tr>
+
+                            <td>{{ loop.index }}</td>
+
+                            <td>
+                                <strong>{{ supplier.supplier_name }}</strong>
+                            </td>
+
+                            <td>
+                                {{ supplier.contact_person or 'N/A' }}
+                            </td>
+
+                            <td>
+                                {{ supplier.phone or 'N/A' }}
+                            </td>
+
+                            <td>
+                                {{ supplier.delivery_lead_time }} days
+                            </td>
+
+                            <td>
+                                {{ supplier.products_supplied }}
+                            </td>
+
+                            <td class="risk-score">
+
+                                {% if supplier.risk_score is not none %}
+                                    {{ supplier.risk_score }}/100
+                                {% else %}
+                                    N/A
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+
+                                {% if supplier.risk_level == 'Low' %}
+
+                                    <span class="risk-badge risk-low">
+                                        Low Risk
+                                    </span>
+
+                                {% elif supplier.risk_level == 'Medium' %}
+
+                                    <span class="risk-badge risk-medium">
+                                        Medium Risk
+                                    </span>
+
+                                {% elif supplier.risk_level == 'High' %}
+
+                                    <span class="risk-badge risk-high">
+                                        High Risk
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="risk-badge risk-unassigned">
+                                        Unassigned – Review Required
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <td class="risk-reason">
+
+                                {% for reason in supplier.risk_reasons %}
+                                    {{ reason }}{% if not loop.last %}<br>{% endif %}
+                                {% endfor %}
+
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="9"
+                                style="text-align:center; padding:25px;">
+                                No supplier records found.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <!-- RISK EXPLANATION -->
+
+            <div class="risk-info">
+
+                <strong>How is supplier risk calculated?</strong>
+
+                <br>
+
+                The system considers two factors:
+
+                <br>
+
+                1. <strong>Delivery Lead Time:</strong>
+                Longer delivery times contribute to higher risk.
+
+                <br>
+
+                2. <strong>Product Dependency:</strong>
+                The number of products assigned to a supplier
+                contributes to the dependency risk score.
+
+                <br><br>
+
+                <strong>Risk Classification:</strong>
+
+                <br>
+
+                Low Risk: Score up to 40.
+
+                <br>
+
+                Medium Risk: Score between 41 and 65.
+
+                <br>
+
+                High Risk: Score above 65.
+
+                <br><br>
+
+                <strong>Unassigned Suppliers:</strong>
+                Suppliers without assigned products are excluded
+                from risk scoring and flagged for review.
+
+                <br><br>
+
+                <strong>Important Note:</strong>
+                This is currently a rule-based risk assessment,
+                not a trained machine learning model.
+                Actual delivery delays and historical supplier
+                performance are not yet included.
+
+            </div>
+
+        </div>
+
+    </main>
+
+</body>
+</html>

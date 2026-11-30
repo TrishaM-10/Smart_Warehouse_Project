@@ -3,10 +3,125 @@
 <head>
     <title>Product Management</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .products-table-container {
+            width: 100%;
+            overflow-x: auto;
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+            margin-top: 15px;
+        }
+
+        .products-table {
+            width: 100%;
+            min-width: 850px;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        .products-table thead {
+            background: #eaf2ee;
+        }
+
+        .products-table th {
+            color: #204b3d;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 16px;
+            border-bottom: 2px solid #d8e5dd;
+            white-space: nowrap;
+        }
+
+        .products-table td {
+            padding: 15px 16px;
+            border-bottom: 1px solid #edf0ed;
+            color: #444;
+            font-size: 14px;
+        }
+
+        .products-table tbody tr:nth-child(even) {
+            background: #f9fbf9;
+        }
+
+        .products-table tbody tr:hover {
+            background: #f0f6f2;
+        }
+
+        .products-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .product-name {
+            font-weight: 600;
+            color: #204b3d !important;
+        }
+
+        .product-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .product-actions a,
+        .product-actions button {
+            padding: 7px 13px;
+            border-radius: 6px;
+            font-size: 13px;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+        }
+
+        .edit-btn {
+            background: #e6f0e9;
+            color: #245c48;
+        }
+
+        .delete-btn {
+            background: #fceaea;
+            color: #b83232;
+        }
+
+        .product-actions form {
+            margin: 0;
+        }
+
+        .empty-products {
+            text-align: center;
+            padding: 35px !important;
+            color: #888 !important;
+        }
+
+        .product-form {
+            padding: 25px;
+        }
+
+        .product-form label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .product-form input,
+        .product-form select {
+            width: 100%;
+            max-width: 500px;
+            box-sizing: border-box;
+        }
+
+        .product-form button {
+            margin-top: 10px;
+        }
+    </style>
 </head>
+
 <body>
 
 <div class="layout">
+
     {% include 'sidebar.html' %}
 
     <main class="main-content">
@@ -16,13 +131,19 @@
 
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% for category, message in messages %}
-                <div class="alert"><p>{{ message }}</p></div>
+                <div class="alert">
+                    <p>{{ message }}</p>
+                </div>
             {% endfor %}
         {% endwith %}
 
+
+        <!-- ADD NEW PRODUCT -->
+
         <h2 class="section-title">Add New Product</h2>
 
-        <div class="activity-card">
+        <div class="activity-card product-form">
+
             <form method="POST">
 
                 <label>Product Name</label>
@@ -31,103 +152,154 @@
                 <br><br>
 
                 <label>Category</label>
+
                 <select name="category_id">
                     <option value="">Select Category</option>
+
                     {% for category in categories %}
                     <option value="{{ category.category_id }}">
                         {{ category.category_name }}
                     </option>
                     {% endfor %}
+
                 </select>
 
                 <br><br>
 
                 <label>Supplier</label>
+
                 <select name="supplier_id">
                     <option value="">Select Supplier</option>
+
                     {% for supplier in suppliers %}
                     <option value="{{ supplier.supplier_id }}">
                         {{ supplier.supplier_name }}
                     </option>
                     {% endfor %}
+
                 </select>
 
                 <br><br>
 
                 <label>Unit Price (₹)</label>
-                <input type="number" name="unit_price" min="0" step="0.01" required>
+                <input type="number" name="unit_price"
+                       min="0" step="0.01" required>
 
                 <br><br>
 
                 <label>Current Stock</label>
-                <input type="number" name="current_stock" min="0" required>
+                <input type="number" name="current_stock"
+                       min="0" required>
 
                 <br><br>
 
                 <label>Minimum Stock</label>
-                <input type="number" name="minimum_stock" min="0" required>
+                <input type="number" name="minimum_stock"
+                       min="0" required>
 
                 <br><br>
 
                 <button type="submit">Add Product</button>
 
             </form>
+
         </div>
+
+
+        <!-- AVAILABLE PRODUCTS TABLE -->
 
         <h2 class="section-title">Available Products</h2>
 
-        <div class="activity-card">
+        <div class="products-table-container">
 
-            <div class="activity-header"
-                 style="grid-template-columns:1.3fr 1fr 1fr 0.7fr 0.7fr 1fr;">
-                <span>Product</span>
-                <span>Category</span>
-                <span>Supplier</span>
-                <span>Price</span>
-                <span>Stock</span>
-                <span>Actions</span>
-            </div>
+            <table class="products-table">
 
-            {% for product in products %}
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Product Name</th>
+                        <th>Category</th>
+                        <th>Supplier</th>
+                        <th>Unit Price</th>
+                        <th>Current Stock</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
 
-            <div class="activity-row"
-                 style="grid-template-columns:1.3fr 1fr 1fr 0.7fr 0.7fr 1fr; align-items:center;">
+                <tbody>
 
-                <span>{{ product.product_name }}</span>
-                <span>{{ product.category_name or 'Uncategorized' }}</span>
-                <span>{{ product.supplier_name or 'Not assigned' }}</span>
-                <span>₹{{ product.unit_price }}</span>
-                <span>{{ product.current_stock }}</span>
+                    {% for product in products %}
 
-                <span style="display:flex; gap:10px;">
+                    <tr>
 
-                    <a href="{{ url_for('edit_product', product_id=product.product_id) }}">
-                        Edit
-                    </a>
+                        <td>{{ loop.index }}</td>
 
-                    <form method="POST"
-                          action="{{ url_for('delete_product', product_id=product.product_id) }}"
-                          onsubmit="return confirm('Delete this product?');">
+                        <td class="product-name">
+                            {{ product.product_name }}
+                        </td>
 
-                        <button type="submit">Delete</button>
+                        <td>
+                            {{ product.category_name or 'Uncategorized' }}
+                        </td>
 
-                    </form>
+                        <td>
+                            {{ product.supplier_name or 'Not assigned' }}
+                        </td>
 
-                </span>
+                        <td>
+                            ₹{{ "%.2f"|format(product.unit_price|float) }}
+                        </td>
 
-            </div>
+                        <td>
+                            {{ product.current_stock }}
+                        </td>
 
-            {% else %}
-            <div class="activity-row">
-                No products added yet.
-            </div>
-            {% endfor %}
+                        <td>
+
+                            <div class="product-actions">
+
+                                <a class="edit-btn"
+                                   href="{{ url_for('edit_product', product_id=product.product_id) }}">
+                                    Edit
+                                </a>
+
+                                <form method="POST"
+                                      action="{{ url_for('delete_product', product_id=product.product_id) }}"
+                                      onsubmit="return confirm('Delete this product?');">
+
+                                    <button type="submit" class="delete-btn">
+                                        Delete
+                                    </button>
+
+                                </form>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="7" class="empty-products">
+                            No products added yet.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
 
         </div>
 
     </main>
+
 </div>
 
 <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
 </body>
 </html>

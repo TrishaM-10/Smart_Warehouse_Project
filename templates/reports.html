@@ -15,9 +15,10 @@
             width: 100%;
             overflow-x: auto;
             background: white;
-            border-radius: 10px;
-            padding: 15px;
-            margin-bottom: 25px;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 28px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.04);
         }
 
         .report-table {
@@ -26,23 +27,44 @@
             min-width: 650px;
         }
 
-        .report-table th,
-        .report-table td {
-            padding: 13px;
+        .report-table th {
+            padding: 15px 16px;
             text-align: left;
-            border-bottom: 1px solid #e8eee9;
+            background: #edf4ef;
+            color: #185c3a;
+            font-size: 14px;
+            font-weight: 600;
+            white-space: nowrap;
+            border-bottom: 1px solid #dce7df;
         }
 
-        .report-table th {
-            background: #edf3ee;
-            color: #193d32;
+        .report-table td {
+            padding: 14px 16px;
+            text-align: left;
+            font-size: 14px;
+            color: #444;
+            border-bottom: 1px solid #edf0ed;
+        }
+
+        .report-table tbody tr:nth-child(even) {
+            background: #f8faf8;
+        }
+
+        .report-table tbody tr:hover {
+            background: #f0f6f1;
+        }
+
+        .report-table tbody tr:last-child td {
+            border-bottom: none;
         }
 
         .status {
-            padding: 5px 10px;
-            border-radius: 5px;
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
             font-size: 12px;
             font-weight: 600;
+            white-space: nowrap;
         }
 
         .healthy {
@@ -61,9 +83,9 @@
         }
 
         .empty-message {
-            padding: 20px;
-            color: #777;
-            text-align: center;
+            padding: 25px !important;
+            color: #888 !important;
+            text-align: center !important;
         }
 
         .insight-card {
@@ -71,6 +93,26 @@
             padding: 18px;
             border-radius: 10px;
             margin-bottom: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+        }
+
+        .insight-card p {
+            color: #666;
+        }
+
+        .report-section {
+            margin-top: 28px;
+        }
+
+        @media (max-width: 700px) {
+            .report-table-wrapper {
+                padding: 12px;
+            }
+
+            .report-table th,
+            .report-table td {
+                padding: 11px;
+            }
         }
     </style>
 </head>
@@ -120,7 +162,7 @@
 
         <!-- INVENTORY REPORT -->
 
-        <h2 class="section-title">Inventory Report</h2>
+        <h2 class="section-title report-section">Inventory Report</h2>
 
         <div class="report-table-wrapper">
 
@@ -128,6 +170,7 @@
 
                 <thead>
                     <tr>
+                        <th>#</th>
                         <th>Product</th>
                         <th>Category</th>
                         <th>Current Stock</th>
@@ -143,6 +186,8 @@
                     {% for item in inventory_report %}
 
                     <tr>
+                        <td>{{ loop.index }}</td>
+
                         <td>{{ item.product_name }}</td>
 
                         <td>
@@ -189,7 +234,7 @@
                     {% else %}
 
                     <tr>
-                        <td colspan="7" class="empty-message">
+                        <td colspan="8" class="empty-message">
                             No inventory records available.
                         </td>
                     </tr>
@@ -205,7 +250,7 @@
 
         <!-- SALES REPORT -->
 
-        <h2 class="section-title">Sales Report</h2>
+        <h2 class="section-title report-section">Sales Report</h2>
 
         <div class="report-table-wrapper">
 
@@ -213,6 +258,7 @@
 
                 <thead>
                     <tr>
+                        <th>#</th>
                         <th>Sale Date</th>
                         <th>Product</th>
                         <th>Quantity Sold</th>
@@ -226,6 +272,8 @@
                     {% for sale in sales_report %}
 
                     <tr>
+                        <td>{{ loop.index }}</td>
+
                         <td>{{ sale.sale_date }}</td>
 
                         <td>{{ sale.product_name }}</td>
@@ -244,7 +292,7 @@
                     {% else %}
 
                     <tr>
-                        <td colspan="5" class="empty-message">
+                        <td colspan="6" class="empty-message">
                             No sales records available.
                         </td>
                     </tr>
@@ -260,7 +308,7 @@
 
         <!-- DEMAND ANALYSIS REPORT -->
 
-        <h2 class="section-title">Demand Analysis Report</h2>
+        <h2 class="section-title report-section">Demand Analysis Report</h2>
 
         <div class="report-table-wrapper">
 
@@ -268,6 +316,7 @@
 
                 <thead>
                     <tr>
+                        <th>#</th>
                         <th>Product</th>
                         <th>Total Units Sold</th>
                     </tr>
@@ -278,14 +327,17 @@
                     {% for item in demand_report %}
 
                     <tr>
+                        <td>{{ loop.index }}</td>
+
                         <td>{{ item.product_name }}</td>
+
                         <td>{{ item.total_demand }}</td>
                     </tr>
 
                     {% else %}
 
                     <tr>
-                        <td colspan="2" class="empty-message">
+                        <td colspan="3" class="empty-message">
                             No historical demand data available.
                         </td>
                     </tr>
@@ -301,7 +353,7 @@
 
         <!-- INVENTORY INSIGHTS -->
 
-        <h2 class="section-title">Inventory Insights</h2>
+        <h2 class="section-title report-section">Inventory Insights</h2>
 
         <div class="alerts-container">
 

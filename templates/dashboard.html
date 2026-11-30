@@ -3,6 +3,132 @@
 <head>
     <title>Smart Warehouse Dashboard</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .dashboard-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .card h2 {
+            margin: 10px 0;
+        }
+
+        .section-title {
+            margin-top: 30px;
+            margin-bottom: 15px;
+        }
+
+        .insight-card {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #e5e9e5;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.04);
+        }
+
+        .insight-card h3 {
+            margin-top: 0;
+            font-size: 15px;
+            color: #526052;
+        }
+
+        .insight-value {
+            font-size: 27px;
+            font-weight: 700;
+            color: #176b45;
+            margin: 10px 0;
+        }
+
+        .insight-card p {
+            color: #777;
+            font-size: 13px;
+            margin-bottom: 0;
+        }
+
+        .activity-card {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            overflow-x: auto;
+        }
+
+        .activity-header,
+        .activity-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 12px;
+            padding: 13px;
+            min-width: 450px;
+        }
+
+        .activity-header {
+            font-weight: 600;
+            border-bottom: 1px solid #e5e5e5;
+        }
+
+        .activity-row {
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .alerts-container {
+            display: grid;
+            gap: 15px;
+        }
+
+        .alert {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: white;
+            padding: 16px;
+            border-radius: 10px;
+            border: 1px solid #eeeeee;
+        }
+
+        .alert-icon {
+            background: #edf5ee;
+            color: #176b45;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+        }
+
+        .alert-status {
+            margin-left: auto;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .insight-link {
+            display: inline-block;
+            margin-top: 10px;
+            color: #176b45;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .insight-link:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 600px) {
+            .alert {
+                flex-wrap: wrap;
+            }
+
+            .alert-status {
+                margin-left: 47px;
+            }
+        }
+    </style>
 </head>
 
 <body>
@@ -16,33 +142,38 @@
         <h1>Warehouse Overview</h1>
         <p>Welcome to our Smart Warehouse Management System.</p>
 
+        <!-- MAIN DASHBOARD CARDS -->
+
         <div class="dashboard-cards">
 
             <div class="card">
                 <h3>Total Products</h3>
-                <h2>0</h2>
+                <h2>{{ total_products }}</h2>
                 <p>Across all categories</p>
             </div>
 
             <div class="card">
                 <h3>Low Stock Items</h3>
-                <h2>0</h2>
+                <h2>{{ low_stock_items }}</h2>
                 <p>Require attention</p>
             </div>
 
             <div class="card">
                 <h3>Predicted Demand</h3>
-                <h2>0</h2>
-                <p>Units - Next period</p>
+                <h2>{{ predicted_demand }}</h2>
+                <p>Units - Next 7 days (estimated average)</p>
             </div>
 
             <div class="card">
                 <h3>Reorder Required</h3>
-                <h2>0</h2>
-                <p>Pending recommendations</p>
+                <h2>{{ reorder_required }}</h2>
+                <p>Products at or below minimum stock</p>
             </div>
 
         </div>
+
+
+        <!-- INVENTORY OVERVIEW -->
 
         <h2 class="section-title">Inventory Overview</h2>
 
@@ -50,33 +181,148 @@
 
             <div class="card">
                 <h3>Total Stock Units</h3>
-                <h2>0</h2>
+                <h2>{{ total_stock_units }}</h2>
                 <p>Available warehouse stock</p>
             </div>
 
             <div class="card">
                 <h3>Stock In</h3>
-                <h2>0</h2>
-                <p>Units received</p>
+                <h2>{{ stock_in }}</h2>
+                <p>Total units received</p>
             </div>
 
             <div class="card">
                 <h3>Stock Out</h3>
-                <h2>0</h2>
-                <p>Units dispatched</p>
+                <h2>{{ stock_out }}</h2>
+                <p>Total units dispatched</p>
+            </div>
+
+            <div class="card">
+                <h3>Inventory Value</h3>
+                <h2>₹{{ "%.2f"|format(inventory_value) }}</h2>
+                <p>Value of current stock</p>
             </div>
 
             <div class="card">
                 <h3>Expiring Products</h3>
-                <h2>0</h2>
-                <p>Require monitoring</p>
+                <h2>{{ expiring_products }}</h2>
+                <p>Products expiring in 30 days</p>
             </div>
 
         </div>
 
+
+        <!-- AI AND INVENTORY INTELLIGENCE -->
+
+        <h2 class="section-title">AI & Inventory Intelligence</h2>
+
+        <div class="dashboard-cards">
+
+            <div class="insight-card">
+                <h3>Inventory Health Score</h3>
+
+                <div class="insight-value">
+                    {{ inventory_health_score }}%
+                </div>
+
+                <p>Overall inventory condition: {{ health_status }}</p>
+
+                <a href="{{ url_for('inventory_health.inventory_health') }}"
+                   class="insight-link">
+                    View Details →
+                </a>
+            </div>
+
+
+            <div class="insight-card">
+                <h3>Stockout Risk</h3>
+
+                <div class="insight-value">
+                    {{ high_stockout_risk }}
+                </div>
+
+                <p>
+                    High-risk products
+
+                    {% if medium_stockout_risk > 0 %}
+                        · {{ medium_stockout_risk }} medium-risk
+                    {% endif %}
+                </p>
+
+                <a href="{{ url_for('inventory_risk.inventory_risk') }}"
+                   class="insight-link">
+                    View Details →
+                </a>
+            </div>
+
+
+            <div class="insight-card">
+                <h3>Smart Reorder</h3>
+
+                <div class="insight-value">
+                    {{ reorder_recommended_count }}
+                </div>
+
+                <p>Products with recommended replenishment</p>
+
+                <p>
+                    Suggested quantity: {{ total_recommended_quantity }} units
+                </p>
+
+                <!-- CORRECTED ENDPOINT -->
+                <a href="{{ url_for('reorder.smart_reorder') }}"
+                   class="insight-link">
+                    View Recommendations →
+                </a>
+            </div>
+
+
+            <div class="insight-card">
+                <h3>Supplier Risk</h3>
+
+                <div class="insight-value">
+                    {{ high_supplier_risk }}
+                </div>
+
+                <p>
+                    High risk · {{ medium_supplier_risk }} medium risk
+                </p>
+
+                <p>Total suppliers: {{ total_suppliers }}</p>
+
+                <a href="{{ url_for('supplier_risk.supplier_risk') }}"
+                   class="insight-link">
+                    View Details →
+                </a>
+            </div>
+
+        </div>
+
+
+        <!-- REORDER COST SUMMARY -->
+
+        <div class="insight-card" style="margin-top: 20px;">
+
+            <h3>Estimated Reorder Investment</h3>
+
+            <div class="insight-value">
+                ₹{{ "%.2f"|format(estimated_reorder_cost) }}
+            </div>
+
+            <p>
+                Estimated cost for the suggested reorder quantity.
+                This is a recommendation, not an actual purchase order.
+            </p>
+
+        </div>
+
+
+        <!-- RECENT STOCK ACTIVITY -->
+
         <h2 class="section-title">Recent Stock Activity</h2>
 
         <div class="activity-card">
+
             <div class="activity-header">
                 <span>Product</span>
                 <span>Movement</span>
@@ -84,43 +330,121 @@
                 <span>Status</span>
             </div>
 
-            <div class="activity-row">
-                <span>No stock activity yet</span>
-                <span>--</span>
-                <span>--</span>
-                <span>Waiting for records</span>
-            </div>
+            {% if recent_activities %}
+
+                {% for activity in recent_activities %}
+
+                <div class="activity-row">
+
+                    <span>{{ activity.product_name }}</span>
+
+                    <span>{{ activity.movement_type }}</span>
+
+                    <span>{{ activity.quantity }}</span>
+
+                    <span>
+                        {% if activity.movement_type == 'IN' %}
+                            Received
+                        {% elif activity.movement_type == 'OUT' %}
+                            Dispatched
+                        {% else %}
+                            Adjusted
+                        {% endif %}
+                    </span>
+
+                </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <div class="activity-row">
+                    <span>No stock activity yet</span>
+                    <span>--</span>
+                    <span>--</span>
+                    <span>Waiting for records</span>
+                </div>
+
+            {% endif %}
+
         </div>
+
+
+        <!-- INVENTORY ALERTS -->
 
         <h2 class="section-title">Inventory Alerts</h2>
 
         <div class="alerts-container">
 
             <div class="alert">
+
                 <span class="alert-icon">!</span>
+
                 <div>
                     <h3>Low Stock Alert</h3>
-                    <p>Products below minimum stock level.</p>
+
+                    <p>
+                        {{ low_stock_alert }}
+                        product(s) below or at minimum stock level.
+                    </p>
                 </div>
-                <span class="alert-status">Monitor</span>
+
+                <span class="alert-status">
+                    {% if low_stock_alert > 0 %}
+                        Attention
+                    {% else %}
+                        All Clear
+                    {% endif %}
+                </span>
+
             </div>
 
+
             <div class="alert">
+
                 <span class="alert-icon">!</span>
+
                 <div>
                     <h3>Overstock Alert</h3>
-                    <p>Products with excess inventory.</p>
+
+                    <p>
+                        {{ overstock_alert }}
+                        product(s) with stock more than three times their minimum level.
+                    </p>
                 </div>
-                <span class="alert-status">Monitor</span>
+
+                <span class="alert-status">
+                    {% if overstock_alert > 0 %}
+                        Attention
+                    {% else %}
+                        All Clear
+                    {% endif %}
+                </span>
+
             </div>
 
+
             <div class="alert">
+
                 <span class="alert-icon">!</span>
+
                 <div>
                     <h3>Expiry Alert</h3>
-                    <p>Products approaching their expiry date.</p>
+
+                    <p>
+                        {{ expiry_alert }}
+                        product(s) with batches expiring within 30 days.
+                    </p>
                 </div>
-                <span class="alert-status">Monitor</span>
+
+                <span class="alert-status">
+                    {% if expiry_alert > 0 %}
+                        Attention
+                    {% else %}
+                        All Clear
+                    {% endif %}
+                </span>
+
             </div>
 
         </div>

@@ -1,20 +1,459 @@
-from flask import Flask, render_template, request, redirect, url_for, flash
+from flask import (
+    Flask, render_template, request, redirect,
+    url_for, flash, session
+)
+
 from database.db_connection import get_db_connection
 from mysql.connector import IntegrityError
+
+from datetime import timedelta, datetime
+
+from auth import auth_bp
+
 from ml_model.prediction_routes import prediction_bp
+from ml_model.inventory_health import inventory_health_bp
+from ml_model.inventory_risk import inventory_risk_bp
+from ml_model.reorder_recommendations import reorder_bp
+from ml_model.supplier_risk import supplier_risk_bp
+from ml_model.demand_simulation import simulation_bp
+
+from user_management import user_management_bp
+
+import math
+
+
+# ---------------- FLASK CONFIGURATION ----------------
 
 app = Flask(__name__)
+
 app.secret_key = "warehouse-development-key"
 
-# Register ML Demand Prediction Blueprint
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(minutes=15)
+app.config['SESSION_REFRESH_EACH_REQUEST'] = False
+
+
+# ---------------- REGISTER BLUEPRINTS ----------------
+
+app.register_blueprint(auth_bp)
+
 app.register_blueprint(prediction_bp)
+app.register_blueprint(inventory_health_bp)
+app.register_blueprint(inventory_risk_bp)
+app.register_blueprint(reorder_bp)
+app.register_blueprint(supplier_risk_bp)
+app.register_blueprint(simulation_bp)
+
+app.register_blueprint(user_management_bp)
+
+
+# ---------------- LOGIN AND ROLE SECURITY ----------------
+
+@app.before_request
+def protect_website():
+
+    endpoint = request.endpoint
+
+    if endpoint is None:
+        return
+
+    if (
+        endpoint.startswith('auth.')
+        or endpoint == 'static'
+    ):
+        return
+
+    if not session.get('user_id'):
+
+        flash("Please login to continue.", "error")
+
+        return redirect(url_for('auth.login'))
+
+    last_activity = session.get('last_activity')
+
+    if last_activity:
+
+        elapsed = (
+            datetime.now().timestamp() - last_activity
+        )
+
+        if elapsed > 15 * 60:
+
+            session.clear()
+
+            flash(
+                "Your session expired due to inactivity. Please login again.",
+                "error"
+            )
+
+            return redirect(url_for('auth.login'))
+
+    session['last_activity'] = datetime.now().timestamp()
+
+    if session.get('role') == 'Staff':
+
+        if request.blueprint is not None:
+
+            flash(
+                "This section is available only to Admin.",
+                "error"
+            )
+
+            return redirect(url_for('dashboard'))
+
+        admin_only_endpoints = [
+            'categories',
+            'edit_category',
+            'delete_category',
+            'edit_product',
+            'delete_product',
+            'edit_supplier',
+            'delete_supplier',
+            'reports',
+            'reorder',
+        ]
+
+        if endpoint in admin_only_endpoints:
+
+            flash(
+                "Admin permission required.",
+                "error"
+            )
+
+            return redirect(url_for('dashboard'))
+
+        if endpoint == 'products' and request.method == 'POST':
+
+            flash(
+                "Only Admin can add products.",
+                "error"
+            )
+
+            return redirect(url_for('products'))
+
+        if endpoint == 'suppliers' and request.method == 'POST':
+
+            flash(
+                "Only Admin can add suppliers.",
+                "error"
+            )
+
+            return redirect(url_for('suppliers'))
 
 
 # ---------------- DASHBOARD ----------------
 
 @app.route('/')
 def dashboard():
-    return render_template('dashboard.html')
+
+    db = get_db_connection()
+
+    if db is None:
+        return "Database connection failed!"
+
+    cursor = db.cursor(dictionary=True)
+
+    try:
+        # BASIC PRODUCT SUMMARY
+        cursor.execute("""
+            SELECT COUNT(*) AS total_products
+            FROM products
+        """)
+        total_products = cursor.fetchone()['total_products']
+
+        cursor.execute("""
+            SELECT COUNT(*) AS low_stock_items
+            FROM products
+            WHERE current_stock <= minimum_stock
+        """)
+        low_stock_items = cursor.fetchone()['low_stock_items']
+
+        cursor.execute("""
+            SELECT COALESCE(SUM(current_stock), 0) AS total_stock_units
+            FROM products
+        """)
+        total_stock_units = cursor.fetchone()['total_stock_units']
+
+        cursor.execute("""
+            SELECT COALESCE(SUM(current_stock * unit_price), 0)
+                AS inventory_value
+            FROM products
+        """)
+        inventory_value = float(cursor.fetchone()['inventory_value'] or 0)
+
+        # STOCK MOVEMENTS
+        cursor.execute("""
+            SELECT COALESCE(SUM(quantity), 0) AS stock_in
+            FROM stock_movements
+            WHERE movement_type = 'IN'
+        """)
+        stock_in = cursor.fetchone()['stock_in']
+
+        cursor.execute("""
+            SELECT COALESCE(SUM(quantity), 0) AS stock_out
+            FROM stock_movements
+            WHERE movement_type = 'OUT'
+        """)
+        stock_out = cursor.fetchone()['stock_out']
+
+        # EXPIRY SUMMARY
+        cursor.execute("""
+            SELECT COUNT(DISTINCT product_id) AS expiring_products
+            FROM product_batches
+            WHERE expiry_date BETWEEN CURDATE()
+                AND DATE_ADD(CURDATE(), INTERVAL 30 DAY)
+        """)
+        expiring_products = cursor.fetchone()['expiring_products']
+
+        # SIMPLE 7-DAY AVERAGE DEMAND ESTIMATE (NOT THE ML FORECAST)
+        cursor.execute("""
+            SELECT
+                COALESCE(SUM(quantity_sold), 0) AS total_sales,
+                COUNT(DISTINCT DATE(sale_date)) AS sales_days
+            FROM sales
+            WHERE sale_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+        """)
+        demand_data = cursor.fetchone()
+        total_sales = float(demand_data['total_sales'] or 0)
+        sales_days = int(demand_data['sales_days'] or 0)
+        predicted_demand = (
+            round((total_sales / sales_days) * 7, 2)
+            if sales_days > 0 else 0
+        )
+
+        # RECENT STOCK ACTIVITY
+        cursor.execute("""
+            SELECT
+                p.product_name,
+                sm.movement_type,
+                sm.quantity,
+                sm.movement_date
+            FROM stock_movements sm
+            JOIN products p ON sm.product_id = p.product_id
+            ORDER BY sm.movement_date DESC, sm.movement_id DESC
+            LIMIT 5
+        """)
+        recent_activities = cursor.fetchall()
+
+        # INVENTORY ALERTS
+        low_stock_alert = low_stock_items
+
+        cursor.execute("""
+            SELECT COUNT(*) AS count
+            FROM products
+            WHERE current_stock > minimum_stock * 3
+        """)
+        overstock_alert = cursor.fetchone()['count']
+        expiry_alert = expiring_products
+
+        # SHARED 30-DAY PRODUCT SALES DATA
+        # Distinct sale days are used to apply the same 7-day
+        # minimum-history rule as the individual intelligence modules.
+        cursor.execute("""
+            SELECT
+                p.product_id,
+                p.current_stock,
+                p.minimum_stock,
+                p.unit_price,
+                COALESCE(s.delivery_lead_time, 0) AS lead_time,
+                COALESCE(sales_30.total_sales, 0) AS total_sales,
+                COALESCE(sales_30.sales_days, 0) AS sales_days
+            FROM products p
+            LEFT JOIN suppliers s
+                ON p.supplier_id = s.supplier_id
+            LEFT JOIN (
+                SELECT
+                    product_id,
+                    SUM(quantity_sold) AS total_sales,
+                    COUNT(DISTINCT DATE(sale_date)) AS sales_days
+                FROM sales
+                WHERE sale_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+                GROUP BY product_id
+            ) AS sales_30
+                ON p.product_id = sales_30.product_id
+            ORDER BY p.product_id
+        """)
+        product_intelligence = cursor.fetchall()
+
+        # ---------------- INVENTORY HEALTH SCORE ----------------
+        health_scores = []
+        high_stockout_risk = 0
+        medium_stockout_risk = 0
+
+        # ---------------- SMART REORDER SUMMARY ----------------
+        reorder_recommended_count = 0
+        total_recommended_quantity = 0
+        estimated_reorder_cost = 0.0
+
+        for product in product_intelligence:
+            stock = float(product['current_stock'] or 0)
+            minimum = float(product['minimum_stock'] or 0)
+            price = float(product['unit_price'] or 0)
+            lead_time = float(product['lead_time'] or 0)
+            total_product_sales = float(product['total_sales'] or 0)
+            product_sales_days = int(product['sales_days'] or 0)
+
+            # The individual modules do not score products with fewer
+            # than 7 distinct sales days in the last 30 days.
+            if product_sales_days < 7:
+                continue
+
+            daily_demand = total_product_sales / 30
+
+            # INVENTORY HEALTH: exact module formula
+            required_stock = max(
+                minimum,
+                daily_demand * (lead_time + 3),
+                1
+            )
+            health_score = min(
+                (stock / required_stock) * 100,
+                100
+            )
+            health_score = round(max(0, health_score), 1)
+            health_scores.append(health_score)
+
+            # STOCKOUT RISK: exact module conditions
+            days_of_stock = (
+                stock / daily_demand
+                if daily_demand > 0 else float('inf')
+            )
+
+            if stock <= 0 or days_of_stock <= lead_time:
+                high_stockout_risk += 1
+            elif days_of_stock <= lead_time + 3:
+                medium_stockout_risk += 1
+
+            # SMART REORDER: exact module formulas
+            target_stock = max(
+                minimum,
+                math.ceil(daily_demand * (lead_time + 7))
+            )
+            reorder_point = max(
+                minimum,
+                math.ceil(daily_demand * (lead_time + 3))
+            )
+            recommended_quantity = max(
+                0,
+                math.ceil(target_stock - stock)
+            )
+
+            if recommended_quantity > 0:
+                reorder_recommended_count += 1
+                total_recommended_quantity += recommended_quantity
+                estimated_reorder_cost += recommended_quantity * price
+
+        inventory_health_score = (
+            round(sum(health_scores) / len(health_scores), 1)
+            if health_scores else 0
+        )
+        estimated_reorder_cost = round(estimated_reorder_cost, 2)
+
+        # ---------------- SUPPLIER RISK SUMMARY ----------------
+        cursor.execute("""
+            SELECT
+                s.supplier_id,
+                s.delivery_lead_time,
+                COUNT(DISTINCT p.product_id) AS products_supplied
+            FROM suppliers s
+            LEFT JOIN products p
+                ON s.supplier_id = p.supplier_id
+            GROUP BY s.supplier_id, s.delivery_lead_time
+        """)
+        supplier_data = cursor.fetchall()
+
+        low_supplier_risk = 0
+        medium_supplier_risk = 0
+        high_supplier_risk = 0
+        unassigned_supplier_count = 0
+
+        for supplier in supplier_data:
+            lead_time = int(supplier['delivery_lead_time'] or 0)
+            products_supplied = int(supplier['products_supplied'] or 0)
+
+            # Match the Supplier Risk page: no assigned products means
+            # Unassigned, not Low/Medium/High risk.
+            if products_supplied == 0:
+                unassigned_supplier_count += 1
+                continue
+
+            if lead_time <= 3:
+                lead_score = 20
+            elif lead_time <= 6:
+                lead_score = 40
+            else:
+                lead_score = 70
+
+            if products_supplied <= 1:
+                dependency_score = 10
+            elif products_supplied <= 3:
+                dependency_score = 20
+            else:
+                dependency_score = 30
+
+            risk_score = lead_score + dependency_score
+
+            if risk_score <= 40:
+                low_supplier_risk += 1
+            elif risk_score <= 65:
+                medium_supplier_risk += 1
+            else:
+                high_supplier_risk += 1
+
+        # Total includes assigned and unassigned suppliers, matching
+        # the total supplier count shown by the Supplier Risk module.
+        total_suppliers = len(supplier_data)
+
+        # ---------------- DASHBOARD INSIGHTS ----------------
+        if inventory_health_score >= 80:
+            health_status = "Healthy"
+        elif inventory_health_score >= 50:
+            health_status = "Moderate"
+        else:
+            health_status = "Critical"
+
+        return render_template(
+            'dashboard.html',
+            total_products=total_products,
+            low_stock_items=low_stock_items,
+            predicted_demand=predicted_demand,
+            reorder_required=low_stock_items,
+
+            total_stock_units=total_stock_units,
+            stock_in=stock_in,
+            stock_out=stock_out,
+            expiring_products=expiring_products,
+            inventory_value=inventory_value,
+
+            recent_activities=recent_activities,
+
+            low_stock_alert=low_stock_alert,
+            overstock_alert=overstock_alert,
+            expiry_alert=expiry_alert,
+
+            inventory_health_score=inventory_health_score,
+            health_status=health_status,
+
+            high_stockout_risk=high_stockout_risk,
+            medium_stockout_risk=medium_stockout_risk,
+
+            reorder_recommended_count=reorder_recommended_count,
+            total_recommended_quantity=total_recommended_quantity,
+            estimated_reorder_cost=estimated_reorder_cost,
+
+            total_suppliers=total_suppliers,
+            low_supplier_risk=low_supplier_risk,
+            medium_supplier_risk=medium_supplier_risk,
+            high_supplier_risk=high_supplier_risk,
+            unassigned_supplier_count=unassigned_supplier_count
+        )
+
+    except Exception as error:
+        print("Dashboard Error:", repr(error))
+        return "Unable to load dashboard. Check terminal."
+
+    finally:
+        cursor.close()
+        db.close()
 
 
 # ---------------- INVENTORY MANAGEMENT ----------------
@@ -23,6 +462,7 @@ def dashboard():
 def inventory():
 
     db = get_db_connection()
+
     if db is None:
         return "Database connection failed!"
 
@@ -31,6 +471,7 @@ def inventory():
     if request.method == 'POST':
 
         try:
+
             product_id = int(request.form['product_id'])
             movement_type = request.form['movement_type']
             quantity = int(request.form['quantity'])
@@ -43,6 +484,7 @@ def inventory():
                 "SELECT current_stock FROM products WHERE product_id=%s",
                 (product_id,)
             )
+
             product = cursor.fetchone()
 
             if not product:
@@ -51,10 +493,14 @@ def inventory():
             current_stock = product['current_stock'] or 0
 
             if movement_type == 'OUT':
+
                 if quantity > current_stock:
                     raise ValueError("Insufficient stock available!")
+
                 new_stock = current_stock - quantity
+
             else:
+
                 new_stock = current_stock + quantity
 
             cursor.execute("""
@@ -70,19 +516,25 @@ def inventory():
             """, (product_id, movement_type, quantity, remarks))
 
             db.commit()
+
             flash("Stock updated successfully!", "success")
 
         except ValueError as error:
+
             db.rollback()
             flash(str(error), "error")
 
         except Exception as error:
+
             db.rollback()
             print("Stock Error:", error)
             flash("Unable to update stock.", "error")
 
-        cursor.close()
-        db.close()
+        finally:
+
+            cursor.close()
+            db.close()
+
         return redirect(url_for('inventory'))
 
     cursor.execute("""
@@ -90,6 +542,7 @@ def inventory():
         FROM products
         ORDER BY product_name
     """)
+
     products = cursor.fetchall()
 
     cursor.execute("""
@@ -98,6 +551,7 @@ def inventory():
         JOIN products p ON sm.product_id=p.product_id
         ORDER BY sm.movement_date DESC
     """)
+
     movements = cursor.fetchall()
 
     cursor.close()
@@ -116,6 +570,7 @@ def inventory():
 def sales():
 
     db = get_db_connection()
+
     if db is None:
         return "Database connection failed!"
 
@@ -124,6 +579,7 @@ def sales():
     if request.method == 'POST':
 
         try:
+
             product_id = int(request.form['product_id'])
             quantity = int(request.form['quantity'])
             selling_price = float(request.form['selling_price'])
@@ -147,6 +603,7 @@ def sales():
             current_stock = product['current_stock'] or 0
 
             if quantity > current_stock:
+
                 raise ValueError(
                     f"Insufficient stock! Available quantity: {current_stock}"
                 )
@@ -175,24 +632,34 @@ def sales():
                 (product_id, movement_type, quantity, remarks)
                 VALUES (%s, 'OUT', %s, %s)
             """, (
-                product_id, quantity,
+                product_id,
+                quantity,
                 "Stock deducted through sales"
             ))
 
             db.commit()
-            flash("Sale recorded and stock updated successfully!", "success")
+
+            flash(
+                "Sale recorded and stock updated successfully!",
+                "success"
+            )
 
         except ValueError as error:
+
             db.rollback()
             flash(str(error), "error")
 
         except Exception as error:
+
             db.rollback()
             print("Sales Error:", error)
             flash("Unable to record sale.", "error")
 
-        cursor.close()
-        db.close()
+        finally:
+
+            cursor.close()
+            db.close()
+
         return redirect(url_for('sales'))
 
     cursor.execute("""
@@ -200,6 +667,7 @@ def sales():
         FROM products
         ORDER BY product_name
     """)
+
     products = cursor.fetchall()
 
     cursor.execute("""
@@ -208,6 +676,7 @@ def sales():
         JOIN products p ON s.product_id=p.product_id
         ORDER BY s.sale_date DESC, s.sale_id DESC
     """)
+
     sales_history = cursor.fetchall()
 
     cursor.execute("""
@@ -217,6 +686,7 @@ def sales():
             COALESCE(SUM(total_amount), 0) AS total_revenue
         FROM sales
     """)
+
     sales_summary = cursor.fetchone()
 
     cursor.close()
@@ -227,67 +697,6 @@ def sales():
         products=products,
         sales_history=sales_history,
         sales_summary=sales_summary
-    )
-
-
-# ---------------- REORDER MANAGEMENT ----------------
-
-@app.route('/reorder')
-def reorder():
-
-    db = get_db_connection()
-    if db is None:
-        return "Database connection failed!"
-
-    cursor = db.cursor(dictionary=True)
-
-    cursor.execute("""
-        SELECT
-            p.product_id,
-            p.product_name,
-            p.current_stock,
-            p.minimum_stock,
-            p.unit_price,
-            s.supplier_name,
-            s.phone,
-            s.delivery_lead_time,
-
-            GREATEST(
-                (p.minimum_stock * 2) - p.current_stock,
-                0
-            ) AS suggested_quantity
-
-        FROM products p
-
-        LEFT JOIN suppliers s
-        ON p.supplier_id = s.supplier_id
-
-        WHERE p.current_stock <= p.minimum_stock
-
-        ORDER BY p.current_stock ASC
-    """)
-
-    reorder_products = cursor.fetchall()
-
-    cursor.execute("""
-        SELECT
-            COUNT(*) AS total_products,
-            COALESCE(SUM(
-                GREATEST((minimum_stock * 2) - current_stock, 0)
-            ), 0) AS total_reorder_quantity
-        FROM products
-        WHERE current_stock <= minimum_stock
-    """)
-
-    reorder_summary = cursor.fetchone()
-
-    cursor.close()
-    db.close()
-
-    return render_template(
-        'reorder.html',
-        reorder_products=reorder_products,
-        reorder_summary=reorder_summary
     )
 
 
@@ -309,12 +718,14 @@ def reports():
             SELECT COUNT(*) AS total_products
             FROM products
         """)
+
         total_products = cursor.fetchone()['total_products']
 
         cursor.execute("""
             SELECT COALESCE(SUM(quantity_sold), 0) AS total_sales
             FROM sales
         """)
+
         total_sales = cursor.fetchone()['total_sales']
 
         cursor.execute("""
@@ -323,6 +734,7 @@ def reports():
             ) AS inventory_value
             FROM products
         """)
+
         inventory_value = cursor.fetchone()['inventory_value']
 
         cursor.execute("""
@@ -330,6 +742,7 @@ def reports():
             FROM products
             WHERE current_stock <= minimum_stock
         """)
+
         reorder_items = cursor.fetchone()['reorder_items']
 
         cursor.execute("""
@@ -340,14 +753,12 @@ def reports():
                 p.minimum_stock,
                 p.unit_price,
                 (p.current_stock * p.unit_price) AS stock_value
-
             FROM products p
-
             LEFT JOIN categories c
             ON p.category_id = c.category_id
-
             ORDER BY p.product_name
         """)
+
         inventory_report = cursor.fetchall()
 
         cursor.execute("""
@@ -357,30 +768,25 @@ def reports():
                 s.quantity_sold,
                 s.selling_price,
                 s.total_amount
-
             FROM sales s
-
             JOIN products p
             ON s.product_id = p.product_id
-
             ORDER BY s.sale_date DESC, s.sale_id DESC
         """)
+
         sales_report = cursor.fetchall()
 
         cursor.execute("""
             SELECT
                 p.product_name,
                 COALESCE(SUM(s.quantity_sold), 0) AS total_demand
-
             FROM products p
-
             LEFT JOIN sales s
             ON p.product_id = s.product_id
-
             GROUP BY p.product_id, p.product_name
-
             ORDER BY total_demand DESC
         """)
+
         demand_report = cursor.fetchall()
 
         cursor.execute("""
@@ -423,6 +829,7 @@ def reports():
         healthy_stock = stock_summary['healthy_stock'] or 0
 
         if out_of_stock > 0:
+
             inventory_insights.append({
                 'title': 'Out of Stock Alert',
                 'message': (
@@ -432,6 +839,7 @@ def reports():
             })
 
         if low_stock > 0:
+
             inventory_insights.append({
                 'title': 'Low Stock Alert',
                 'message': (
@@ -441,6 +849,7 @@ def reports():
             })
 
         if healthy_stock > 0:
+
             inventory_insights.append({
                 'title': 'Healthy Inventory',
                 'message': (
@@ -450,6 +859,7 @@ def reports():
             })
 
         if total_products == 0:
+
             inventory_insights.append({
                 'title': 'No Products Found',
                 'message': 'Add products to start tracking warehouse performance.'
@@ -468,10 +878,13 @@ def reports():
         )
 
     except Exception as error:
+
         print("Reports Error:", error)
-        return "Unable to generate reports. Please check the terminal for details."
+
+        return "Unable to generate reports."
 
     finally:
+
         cursor.close()
         db.close()
 
@@ -490,25 +903,68 @@ def products():
 
     if request.method == 'POST':
 
-        cursor.execute("""
-            INSERT INTO products
-            (product_name, category_id, supplier_id,
-             unit_price, current_stock, minimum_stock)
-            VALUES (%s, %s, %s, %s, %s, %s)
-        """, (
-            request.form['product_name'],
-            request.form['category_id'] or None,
-            request.form['supplier_id'] or None,
-            request.form['unit_price'],
-            request.form['current_stock'],
-            request.form['minimum_stock']
-        ))
+        try:
 
-        db.commit()
-        flash("Product added successfully!", "success")
+            product_name = request.form.get(
+                'product_name', ''
+            ).strip()
 
-        cursor.close()
-        db.close()
+            if not product_name:
+
+                flash("Product name cannot be empty.", "error")
+
+            else:
+
+                cursor.execute("""
+                    SELECT product_id
+                    FROM products
+                    WHERE LOWER(TRIM(product_name)) = LOWER(TRIM(%s))
+                    LIMIT 1
+                """, (product_name,))
+
+                existing_product = cursor.fetchone()
+
+                if existing_product:
+
+                    flash(
+                        "A product with this name already exists. "
+                        "Please use a different name.",
+                        "error"
+                    )
+
+                else:
+
+                    cursor.execute("""
+                        INSERT INTO products
+                        (product_name, category_id, supplier_id,
+                         unit_price, current_stock, minimum_stock)
+                        VALUES (%s, %s, %s, %s, %s, %s)
+                    """, (
+                        product_name,
+                        request.form['category_id'] or None,
+                        request.form['supplier_id'] or None,
+                        request.form['unit_price'],
+                        request.form['current_stock'],
+                        request.form['minimum_stock']
+                    ))
+
+                    db.commit()
+
+                    flash("Product added successfully!", "success")
+
+        except Exception as error:
+
+            db.rollback()
+
+            print("Product Error:", error)
+
+            flash("Unable to add product.", "error")
+
+        finally:
+
+            cursor.close()
+            db.close()
+
         return redirect(url_for('products'))
 
     cursor.execute("""
@@ -518,12 +974,21 @@ def products():
         LEFT JOIN suppliers s ON p.supplier_id=s.supplier_id
         ORDER BY p.product_id DESC
     """)
+
     product_list = cursor.fetchall()
 
-    cursor.execute("SELECT * FROM categories ORDER BY category_name")
+    cursor.execute("""
+        SELECT * FROM categories
+        ORDER BY category_name
+    """)
+
     categories = cursor.fetchall()
 
-    cursor.execute("SELECT * FROM suppliers ORDER BY supplier_name")
+    cursor.execute("""
+        SELECT * FROM suppliers
+        ORDER BY supplier_name
+    """)
+
     suppliers = cursor.fetchall()
 
     cursor.close()
@@ -537,44 +1002,94 @@ def products():
     )
 
 
+# ---------------- EDIT PRODUCT ----------------
+
 @app.route('/products/edit/<int:product_id>', methods=['GET', 'POST'])
 def edit_product(product_id):
 
     db = get_db_connection()
+
+    if db is None:
+        return "Database connection failed!"
+
     cursor = db.cursor(dictionary=True)
 
     if request.method == 'POST':
 
-        cursor.execute("""
-            UPDATE products
-            SET product_name=%s,
-                category_id=%s,
-                supplier_id=%s,
-                unit_price=%s,
-                current_stock=%s,
-                minimum_stock=%s
-            WHERE product_id=%s
-        """, (
-            request.form['product_name'],
-            request.form['category_id'] or None,
-            request.form['supplier_id'] or None,
-            request.form['unit_price'],
-            request.form['current_stock'],
-            request.form['minimum_stock'],
-            product_id
-        ))
+        try:
 
-        db.commit()
-        flash("Product updated successfully!", "success")
+            product_name = request.form.get(
+                'product_name', ''
+            ).strip()
 
-        cursor.close()
-        db.close()
+            if not product_name:
+
+                flash("Product name cannot be empty.", "error")
+
+            else:
+
+                cursor.execute("""
+                    SELECT product_id
+                    FROM products
+                    WHERE LOWER(TRIM(product_name)) = LOWER(TRIM(%s))
+                    AND product_id != %s
+                    LIMIT 1
+                """, (product_name, product_id))
+
+                existing_product = cursor.fetchone()
+
+                if existing_product:
+
+                    flash(
+                        "Another product with this name already exists.",
+                        "error"
+                    )
+
+                else:
+
+                    cursor.execute("""
+                        UPDATE products
+                        SET product_name=%s,
+                            category_id=%s,
+                            supplier_id=%s,
+                            unit_price=%s,
+                            current_stock=%s,
+                            minimum_stock=%s
+                        WHERE product_id=%s
+                    """, (
+                        product_name,
+                        request.form['category_id'] or None,
+                        request.form['supplier_id'] or None,
+                        request.form['unit_price'],
+                        request.form['current_stock'],
+                        request.form['minimum_stock'],
+                        product_id
+                    ))
+
+                    db.commit()
+
+                    flash("Product updated successfully!", "success")
+
+        except Exception as error:
+
+            db.rollback()
+
+            print("Edit Product Error:", error)
+
+            flash("Unable to update product.", "error")
+
+        finally:
+
+            cursor.close()
+            db.close()
+
         return redirect(url_for('products'))
 
     cursor.execute(
         "SELECT * FROM products WHERE product_id=%s",
         (product_id,)
     )
+
     product = cursor.fetchone()
 
     cursor.execute("SELECT * FROM categories")
@@ -586,6 +1101,12 @@ def edit_product(product_id):
     cursor.close()
     db.close()
 
+    if not product:
+
+        flash("Product not found.", "error")
+
+        return redirect(url_for('products'))
+
     return render_template(
         'edit_product.html',
         product=product,
@@ -594,6 +1115,8 @@ def edit_product(product_id):
     )
 
 
+# ---------------- DELETE PRODUCT ----------------
+
 @app.route('/products/delete/<int:product_id>', methods=['POST'])
 def delete_product(product_id):
 
@@ -601,19 +1124,30 @@ def delete_product(product_id):
     cursor = db.cursor()
 
     try:
+
         cursor.execute(
             "DELETE FROM products WHERE product_id=%s",
             (product_id,)
         )
+
         db.commit()
+
         flash("Product deleted successfully!", "success")
 
     except IntegrityError:
-        db.rollback()
-        flash("Cannot delete a product with related records.", "error")
 
-    cursor.close()
-    db.close()
+        db.rollback()
+
+        flash(
+            "Cannot delete a product with related records.",
+            "error"
+        )
+
+    finally:
+
+        cursor.close()
+        db.close()
+
     return redirect(url_for('products'))
 
 
@@ -636,19 +1170,27 @@ def categories():
         ))
 
         db.commit()
+
         flash("Category added successfully!", "success")
 
         cursor.close()
         db.close()
+
         return redirect(url_for('categories'))
 
-    cursor.execute("SELECT * FROM categories ORDER BY category_id DESC")
+    cursor.execute(
+        "SELECT * FROM categories ORDER BY category_id DESC"
+    )
+
     category_list = cursor.fetchall()
 
     cursor.close()
     db.close()
 
-    return render_template('categories.html', categories=category_list)
+    return render_template(
+        'categories.html',
+        categories=category_list
+    )
 
 
 @app.route('/categories/edit/<int:category_id>', methods=['GET', 'POST'])
@@ -670,22 +1212,28 @@ def edit_category(category_id):
         ))
 
         db.commit()
+
         flash("Category updated successfully!", "success")
 
         cursor.close()
         db.close()
+
         return redirect(url_for('categories'))
 
     cursor.execute(
         "SELECT * FROM categories WHERE category_id=%s",
         (category_id,)
     )
+
     category = cursor.fetchone()
 
     cursor.close()
     db.close()
 
-    return render_template('edit_category.html', category=category)
+    return render_template(
+        'edit_category.html',
+        category=category
+    )
 
 
 @app.route('/categories/delete/<int:category_id>', methods=['POST'])
@@ -695,19 +1243,30 @@ def delete_category(category_id):
     cursor = db.cursor()
 
     try:
+
         cursor.execute(
             "DELETE FROM categories WHERE category_id=%s",
             (category_id,)
         )
+
         db.commit()
+
         flash("Category deleted successfully!", "success")
 
     except IntegrityError:
-        db.rollback()
-        flash("Cannot delete a category linked to products.", "error")
 
-    cursor.close()
-    db.close()
+        db.rollback()
+
+        flash(
+            "Cannot delete a category linked to products.",
+            "error"
+        )
+
+    finally:
+
+        cursor.close()
+        db.close()
+
     return redirect(url_for('categories'))
 
 
@@ -736,19 +1295,27 @@ def suppliers():
         ))
 
         db.commit()
+
         flash("Supplier added successfully!", "success")
 
         cursor.close()
         db.close()
+
         return redirect(url_for('suppliers'))
 
-    cursor.execute("SELECT * FROM suppliers ORDER BY supplier_id DESC")
+    cursor.execute(
+        "SELECT * FROM suppliers ORDER BY supplier_id DESC"
+    )
+
     supplier_list = cursor.fetchall()
 
     cursor.close()
     db.close()
 
-    return render_template('suppliers.html', suppliers=supplier_list)
+    return render_template(
+        'suppliers.html',
+        suppliers=supplier_list
+    )
 
 
 @app.route('/suppliers/edit/<int:supplier_id>', methods=['GET', 'POST'])
@@ -779,22 +1346,28 @@ def edit_supplier(supplier_id):
         ))
 
         db.commit()
+
         flash("Supplier updated successfully!", "success")
 
         cursor.close()
         db.close()
+
         return redirect(url_for('suppliers'))
 
     cursor.execute(
         "SELECT * FROM suppliers WHERE supplier_id=%s",
         (supplier_id,)
     )
+
     supplier = cursor.fetchone()
 
     cursor.close()
     db.close()
 
-    return render_template('edit_supplier.html', supplier=supplier)
+    return render_template(
+        'edit_supplier.html',
+        supplier=supplier
+    )
 
 
 @app.route('/suppliers/delete/<int:supplier_id>', methods=['POST'])
@@ -804,23 +1377,35 @@ def delete_supplier(supplier_id):
     cursor = db.cursor()
 
     try:
+
         cursor.execute(
             "DELETE FROM suppliers WHERE supplier_id=%s",
             (supplier_id,)
         )
+
         db.commit()
+
         flash("Supplier deleted successfully!", "success")
 
     except IntegrityError:
-        db.rollback()
-        flash("Cannot delete a supplier linked to products.", "error")
 
-    cursor.close()
-    db.close()
+        db.rollback()
+
+        flash(
+            "Cannot delete a supplier linked to products.",
+            "error"
+        )
+
+    finally:
+
+        cursor.close()
+        db.close()
+
     return redirect(url_for('suppliers'))
 
 
 # ---------------- RUN APPLICATION ----------------
 
 if __name__ == '__main__':
+
     app.run(debug=True)

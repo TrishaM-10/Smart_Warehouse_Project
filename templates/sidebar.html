@@ -1,53 +1,138 @@
 <aside class="sidebar">
 
-    <h2>◇ WAREHOUSE</h2>
-    <p>MANAGEMENT SYSTEM</p>
+    <div class="sidebar-brand">
+        <h2>◇ WAREHOUSE</h2>
+        <p class="sidebar-subtitle">MANAGEMENT SYSTEM</p>
+    </div>
 
     <h4>WORKSPACE</h4>
 
     <nav>
 
-        <a href="/" class="{% if request.path == '/' %}active{% endif %}">
-            Dashboard
+        <!-- DASHBOARD -->
+        <a href="/" class="sidebar-link {% if request.path == '/' %}active{% endif %}">
+            <span>⌂</span> Dashboard
         </a>
 
-        <a href="/inventory" class="{% if request.path == '/inventory' %}active{% endif %}">
-            Inventory
+        <h4 class="module-heading">PROJECT MODULES</h4>
+
+        <!-- CORE WAREHOUSE MANAGEMENT -->
+        <details class="module-group"
+            {% if request.path in ['/inventory', '/products', '/categories', '/suppliers', '/sales']
+            or '/products/edit/' in request.path
+            or '/categories/edit/' in request.path
+            or '/suppliers/edit/' in request.path %}
+            open
+            {% endif %}>
+
+            <summary>
+                <span>▣</span>
+                <span>Core Warehouse Management</span>
+            </summary>
+
+            <div class="module-links">
+
+                <a href="/inventory">Inventory</a>
+
+                <a href="/products">Product Management</a>
+
+                {% if session.get('role') == 'Admin' %}
+                <a href="/categories">Category Management</a>
+                {% endif %}
+
+                <a href="/suppliers">Supplier Management</a>
+
+                <a href="/sales">Sales Management</a>
+
+            </div>
+        </details>
+
+        {% if session.get('role') == 'Admin' %}
+
+        <!-- AI-BASED DEMAND PREDICTION -->
+        <details class="module-group"
+            {% if '/prediction' in request.path %}open{% endif %}>
+
+            <summary>
+                <span>▥</span>
+                <span>AI-Based Demand Prediction</span>
+            </summary>
+
+            <div class="module-links">
+                <a href="/prediction">Demand Prediction</a>
+            </div>
+
+        </details>
+
+        <!-- SMART INVENTORY INTELLIGENCE -->
+        <details class="module-group"
+            {% if request.path in ['/inventory-health', '/inventory-risk', '/reorder', '/supplier-risk'] %}
+            open
+            {% endif %}>
+
+            <summary>
+                <span>◈</span>
+                <span>Smart Inventory Intelligence</span>
+            </summary>
+
+            <div class="module-links">
+                <a href="/inventory-health">Inventory Health Score</a>
+                <a href="/inventory-risk">Stockout & Overstock Risk</a>
+                <a href="/reorder">Smart Reorder Recommendations</a>
+                <a href="/supplier-risk">Supplier Risk Prediction</a>
+            </div>
+
+        </details>
+
+        <!-- WHAT-IF SIMULATOR -->
+        <details class="module-group"
+            {% if '/demand-simulation' in request.path %}open{% endif %}>
+
+            <summary>
+                <span>⟳</span>
+                <span>What-If Scenario Simulator</span>
+            </summary>
+
+            <div class="module-links">
+                <a href="/demand-simulation">Demand Change Simulation</a>
+            </div>
+
+        </details>
+
+        <!-- ANALYTICS -->
+        <h4 class="module-heading">ANALYTICS</h4>
+
+        <a href="/reports"
+           class="sidebar-link {% if request.path == '/reports' %}active{% endif %}">
+            <span>▤</span> Reports & Analytics
         </a>
 
-        <a href="/products" class="{% if request.path == '/products' or '/products/edit/' in request.path %}active{% endif %}">
-            Product Management
+        <!-- USER MANAGEMENT -->
+        <a href="/user-management"
+           class="sidebar-link {% if request.path.startswith('/user-management') %}active{% endif %}">
+            <span>♙</span> User Management
         </a>
 
-        <a href="/categories" class="{% if request.path == '/categories' or '/categories/edit/' in request.path %}active{% endif %}">
-            Category Management
-        </a>
-
-        <a href="/suppliers" class="{% if request.path == '/suppliers' or '/suppliers/edit/' in request.path %}active{% endif %}">
-            Supplier Management
-        </a>
-
-        <a href="/sales" class="{% if request.path == '/sales' %}active{% endif %}">
-            Sales Management
-        </a>
-
-        <a href="/prediction" class="{% if request.path == '/prediction' %}active{% endif %}">
-            Demand Prediction
-        </a>
-
-        <a href="/reorder" class="{% if request.path == '/reorder' %}active{% endif %}">
-            Reorder Management
-        </a>
-
-        <a href="/reports" class="{% if request.path == '/reports' %}active{% endif %}">
-            Reports
-        </a>
+        {% endif %}
 
     </nav>
 
+    <!-- SIDEBAR FOOTER -->
     <div class="sidebar-footer">
-        <p>● System Online</p>
-        <p>Admin Account</p>
+
+        <p class="system-status">● System Online</p>
+
+        <div class="account-info">
+            <strong>{{ session.get('username', 'User') }}</strong>
+            <span>{{ session.get('role', 'Account') }} Account</span>
+        </div>
+
+        <form action="{{ url_for('auth.logout') }}" method="POST">
+            <button type="submit" class="logout-button">
+                <span>↪</span> Logout
+            </button>
+        </form>
+
     </div>
 
 </aside>

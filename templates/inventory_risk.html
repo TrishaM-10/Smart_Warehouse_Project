@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory Risk Detection</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<div class="layout">
+
+    {% include 'sidebar.html' %}
+
+    <main class="main-content">
+
+        <h1>Inventory Risk Detection</h1>
+        <p>Identify stockout and overstock risks using recent demand and supplier lead time.</p>
+
+        <h2 class="section-title">Stockout Risk Overview</h2>
+
+        <div class="dashboard-cards">
+
+            <div class="card">
+                <h3>High Risk</h3>
+                <h2>{{ high_stockout }}</h2>
+                <p>Products requiring immediate attention</p>
+            </div>
+
+            <div class="card">
+                <h3>Medium Risk</h3>
+                <h2>{{ medium_stockout }}</h2>
+                <p>Products requiring monitoring</p>
+            </div>
+
+            <div class="card">
+                <h3>Low Risk</h3>
+                <h2>{{ low_stockout }}</h2>
+                <p>Products with sufficient stock</p>
+            </div>
+
+            <div class="card">
+                <h3>Insufficient Data</h3>
+                <h2>{{ insufficient_count }}</h2>
+                <p>Not enough sales history</p>
+            </div>
+
+        </div>
+
+        <h2 class="section-title">Overstock Risk Overview</h2>
+
+        <div class="dashboard-cards">
+
+            <div class="card">
+                <h3>High Overstock Risk</h3>
+                <h2>{{ high_overstock }}</h2>
+                <p>Excess stock detected</p>
+            </div>
+
+            <div class="card">
+                <h3>Medium Overstock Risk</h3>
+                <h2>{{ medium_overstock }}</h2>
+                <p>Moderate excess stock</p>
+            </div>
+
+            <div class="card">
+                <h3>Low Overstock Risk</h3>
+                <h2>{{ low_overstock }}</h2>
+                <p>Stock levels within target range</p>
+            </div>
+
+        </div>
+
+        <h2 class="section-title">Product Risk Analysis</h2>
+
+        <div class="activity-card health-table">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Current Stock</th>
+                        <th>Daily Demand</th>
+                        <th>Days of Stock</th>
+                        <th>Lead Time</th>
+                        <th>Target Stock</th>
+                        <th>Stockout Risk</th>
+                        <th>Overstock Risk</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for product in products %}
+
+                    <tr>
+                        <td>{{ product.product_name }}</td>
+                        <td>{{ product.current_stock }}</td>
+                        <td>{{ product.daily_demand }}</td>
+                        <td>{{ product.days_of_stock }}</td>
+                        <td>{{ product.delivery_lead_time }} days</td>
+
+                        <td>
+                            {% if product.target_stock is not none %}
+                                {{ product.target_stock }}
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {{ product.stockout_risk }}
+                        </td>
+
+                        <td>
+                            {{ product.overstock_risk }}
+                        </td>
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="8">No products available.</td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+            </table>
+
+        </div>
+
+        <h2 class="section-title">Risk Assessment Guide</h2>
+
+        <div class="health-guide">
+
+            <div>
+                <span class="health-status critical">High Risk</span>
+                <p>Immediate attention or corrective action is recommended.</p>
+            </div>
+
+            <div>
+                <span class="health-status moderate">Medium Risk</span>
+                <p>Monitor inventory and plan necessary adjustments.</p>
+            </div>
+
+            <div>
+                <span class="health-status healthy">Low Risk</span>
+                <p>Current stock levels are within defined risk thresholds.</p>
+            </div>
+
+            <div>
+                <span class="health-status insufficient-data">Insufficient Data</span>
+                <p>Not enough sales records for reliable risk assessment.</p>
+            </div>
+
+            <div>
+                <span class="health-status no-sales-history">No Sales History</span>
+                <p>No sales records are available for this product.</p>
+            </div>
+
+        </div>
+
+    </main>
+
+</div>
+
+</body>
+</html>

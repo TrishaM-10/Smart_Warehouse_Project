@@ -22,3 +22,22 @@ Thumbs.db
 # Logs and temporary files
 *.log
 .pytest_cache/
+
+# Large datasets
+dataset/
+
+# Database backups
+*_backup.sql
+*_backup_mariadb.sql
+
+# Temporary uploads
+uploads/
+# Large ML model files
+*.pkl
+
+# Large datasets
+dataset/
+
+# Database backups
+*_backup.sql
+*_backup_mariadb.sql

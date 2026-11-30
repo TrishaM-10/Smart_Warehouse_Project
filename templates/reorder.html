@@ -1,8 +1,154 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-    <title>Smart Reorder Management</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Smart Reorder Recommendations</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .reorder-status {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .order-now {
+            background: #fde8e7;
+            color: #c0392b;
+        }
+
+        .reorder-soon {
+            background: #fff1d6;
+            color: #a36a00;
+        }
+
+        .no-order {
+            background: #e2f5e8;
+            color: #237a3b;
+        }
+
+        .insufficient {
+            background: #fff1d6;
+            color: #a36a00;
+        }
+
+        .no-history {
+            background: #f0eafa;
+            color: #7044a3;
+        }
+
+        .reorder-table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .reorder-table {
+            width: 100%;
+            min-width: 1100px;
+            border-collapse: collapse;
+        }
+
+        .reorder-table th {
+            background: #edf4ef;
+            color: #185c3a;
+            padding: 15px 14px;
+            text-align: left;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            border-bottom: 1px solid #dce7df;
+        }
+
+        .reorder-table td {
+            padding: 15px 14px;
+            font-size: 13px;
+            color: #444;
+            border-bottom: 1px solid #edf0ed;
+            white-space: nowrap;
+        }
+
+        .reorder-table tbody tr:nth-child(even) {
+            background: #f8faf8;
+        }
+
+        .reorder-table tbody tr:hover {
+            background: #f0f6f1;
+        }
+
+        .quantity-highlight {
+            color: #185c3a;
+            font-weight: 700;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 25px !important;
+            color: #888 !important;
+        }
+
+        .reorder-info {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .reorder-info div {
+            background: #f5f8f5;
+            padding: 20px;
+            border-radius: 9px;
+            border: 1px solid #e8eee9;
+        }
+
+        .reorder-info h3 {
+            color: #185c3a;
+            font-size: 15px;
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+
+        .reorder-info p {
+            font-size: 13px;
+            color: #718078;
+            line-height: 1.6;
+        }
+
+        .formula-box {
+            background: #edf4ef;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .formula-box p {
+            margin: 7px 0;
+            color: #365444;
+        }
+
+        .data-note {
+            margin-top: 15px;
+            padding: 14px 18px;
+            background: #f5f8f5;
+            border-left: 4px solid #185c3a;
+            border-radius: 5px;
+            color: #52645a;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        @media(max-width: 700px) {
+            .reorder-info {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
 
 <body>
@@ -13,108 +159,265 @@
 
     <main class="main-content">
 
-        <h1>Smart Reorder Management</h1>
-        <p>Identify low-stock products and calculate suggested reorder quantities.</p>
+        <h1>Smart Reorder Recommendations</h1>
 
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% for category, message in messages %}
-                <div class="alert">
-                    <p>{{ message }}</p>
-                </div>
-            {% endfor %}
-        {% endwith %}
+        <p>
+            Calculate recommended purchase quantities using recent demand,
+            current stock and supplier delivery time.
+        </p>
+
+        <!-- SUMMARY CARDS -->
 
         <div class="dashboard-cards">
 
             <div class="card">
-                <h3>Products Requiring Reorder</h3>
+                <h3>Products Analysed</h3>
                 <h2>{{ reorder_summary.total_products }}</h2>
-                <p>Products below minimum stock</p>
+                <p>Total products evaluated</p>
             </div>
 
             <div class="card">
-                <h3>Total Suggested Quantity</h3>
-                <h2>{{ reorder_summary.total_reorder_quantity }}</h2>
-                <p>Units recommended for replenishment</p>
+                <h3>Order Now</h3>
+                <h2>{{ reorder_summary.order_now }}</h2>
+                <p>Require immediate replenishment</p>
+            </div>
+
+            <div class="card">
+                <h3>Reorder Soon</h3>
+                <h2>{{ reorder_summary.order_soon }}</h2>
+                <p>Require upcoming replenishment</p>
+            </div>
+
+            <div class="card">
+                <h3>No Reorder Needed</h3>
+                <h2>{{ reorder_summary.no_order }}</h2>
+                <p>Stock is currently sufficient</p>
+            </div>
+
+            <div class="card">
+                <h3>Insufficient Data</h3>
+                <h2>{{ reorder_summary.insufficient_count }}</h2>
+                <p>Products with insufficient sales history</p>
             </div>
 
         </div>
 
-        <h2 class="section-title">Reorder Recommendations</h2>
+        <!-- PURCHASE SUMMARY -->
 
-        <div class="activity-card">
+        <div class="dashboard-cards">
 
-            <div class="activity-header"
-                 style="grid-template-columns: 1.5fr 1fr 1fr 1fr 1.5fr 1fr;">
-                <span>Product</span>
-                <span>Current Stock</span>
-                <span>Minimum Stock</span>
-                <span>Suggested Order</span>
-                <span>Supplier</span>
-                <span>Lead Time</span>
+            <div class="card">
+                <h3>Total Recommended Quantity</h3>
+                <h2>{{ reorder_summary.total_quantity }}</h2>
+                <p>Units recommended for purchase</p>
             </div>
 
-            {% for product in reorder_products %}
-
-            <div class="activity-row"
-                 style="grid-template-columns: 1.5fr 1fr 1fr 1fr 1.5fr 1fr;">
-
-                <span>{{ product.product_name }}</span>
-
-                <span>{{ product.current_stock }}</span>
-
-                <span>{{ product.minimum_stock }}</span>
-
-                <span><strong>{{ product.suggested_quantity }}</strong></span>
-
-                <span>{{ product.supplier_name or 'Not Assigned' }}</span>
-
-                <span>
-                    {% if product.delivery_lead_time is not none %}
-                        {{ product.delivery_lead_time }} days
-                    {% else %}
-                        Not Available
-                    {% endif %}
-                </span>
-
+            <div class="card">
+                <h3>Estimated Purchase Cost</h3>
+                <h2>₹{{ "%.2f"|format(reorder_summary.estimated_cost) }}</h2>
+                <p>Estimated cost of recommended orders</p>
             </div>
-
-            {% else %}
-
-            <p style="padding: 20px;">
-                Great! No products currently require reordering.
-            </p>
-
-            {% endfor %}
 
         </div>
 
-        <h2 class="section-title">How Reorder Quantity Is Calculated</h2>
+        <!-- PRODUCT ANALYSIS -->
+
+        <h2 class="section-title">Product Reorder Analysis</h2>
 
         <div class="activity-card">
 
-            <p>
-                The system recommends enough stock to bring the product
-                quantity up to twice its minimum stock level.
-            </p>
+            <div class="reorder-table-wrapper">
+
+                <table class="reorder-table">
+
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Product</th>
+                            <th>Current Stock</th>
+                            <th>Daily Demand</th>
+                            <th>Sales Days</th>
+                            <th>Reorder Point</th>
+                            <th>Target Stock</th>
+                            <th>Recommended Quantity</th>
+                            <th>Supplier</th>
+                            <th>Lead Time</th>
+                            <th>Estimated Cost</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for product in reorder_products %}
+
+                        <tr>
+
+                            <td>{{ loop.index }}</td>
+
+                            <td>
+                                <strong>{{ product.product_name }}</strong>
+                            </td>
+
+                            <td>{{ product.current_stock }}</td>
+
+                            <td>{{ product.daily_demand }}</td>
+
+                            <td>{{ product.sales_days }}</td>
+
+                            <td>
+                                {% if product.reorder_point is not none %}
+                                    {{ product.reorder_point }}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if product.target_stock is not none %}
+                                    {{ product.target_stock }}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                <span class="quantity-highlight">
+                                    {{ product.recommended_quantity }}
+                                </span>
+                            </td>
+
+                            <td>{{ product.supplier_name }}</td>
+
+                            <td>{{ product.delivery_lead_time }} days</td>
+
+                            <td>
+                                ₹{{ "%.2f"|format(product.estimated_cost) }}
+                            </td>
+
+                            <td>
+
+                                {% if product.status == 'Order Now' %}
+
+                                    <span class="reorder-status order-now">
+                                        Order Now
+                                    </span>
+
+                                {% elif product.status == 'Reorder Soon' %}
+
+                                    <span class="reorder-status reorder-soon">
+                                        Reorder Soon
+                                    </span>
+
+                                {% elif product.status == 'No Reorder Needed' %}
+
+                                    <span class="reorder-status no-order">
+                                        No Reorder Needed
+                                    </span>
+
+                                {% elif product.status == 'Insufficient Data' %}
+
+                                    <span class="reorder-status insufficient">
+                                        Insufficient Data
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="reorder-status no-history">
+                                        No Sales History
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="12" class="empty-message">
+                                No products available for analysis.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+        <!-- EXPLANATION -->
+
+        <h2 class="section-title">How Smart Reordering Works</h2>
+
+        <div class="activity-card">
+
+            <div class="reorder-info">
+
+                <div>
+                    <h3>1. Average Daily Demand</h3>
+                    <p>
+                        Calculated using the total quantity sold during
+                        the previous 30 days divided by 30.
+                    </p>
+                </div>
+
+                <div>
+                    <h3>2. Reorder Point</h3>
+                    <p>
+                        Minimum stock required to cover supplier delivery
+                        time and an additional 3 days of safety stock.
+                    </p>
+                </div>
+
+                <div>
+                    <h3>3. Target Stock</h3>
+                    <p>
+                        Stock required to cover supplier delivery time
+                        and an additional 7 days of demand.
+                    </p>
+                </div>
+
+                <div>
+                    <h3>4. Recommended Quantity</h3>
+                    <p>
+                        Difference between target stock and current stock,
+                        rounded up to the next whole unit.
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="formula-box">
+
+                <p><strong>Reorder Quantity:</strong></p>
+                <p>Target Stock − Current Stock</p>
+
+                <br>
+
+                <p><strong>Estimated Purchase Cost:</strong></p>
+                <p>Recommended Quantity × Unit Price</p>
+
+            </div>
+
+            <div class="data-note">
+                <strong>Data Reliability:</strong>
+                Products require at least 7 distinct sales days within
+                the previous 30 days for reorder calculations.
+                Products with insufficient history are excluded from
+                purchase recommendations.
+            </div>
 
             <br>
 
-            <p><strong>Formula:</strong></p>
-
             <p>
-                Suggested Reorder Quantity =
-                (Minimum Stock × 2) − Current Stock
-            </p>
-
-            <br>
-
-            <p>
-                Example: Minimum stock = 20 units and current stock = 5 units.
-            </p>
-
-            <p>
-                Suggested reorder = (20 × 2) − 5 = 35 units.
+                These are system-generated recommendations.
+                Actual purchase orders are not automatically placed.
             </p>
 
         </div>

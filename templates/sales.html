@@ -3,6 +3,96 @@
 <head>
     <title>Sales Management</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .sales-table-container {
+            width: 100%;
+            overflow-x: auto;
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+            margin-top: 15px;
+        }
+
+        .sales-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+            text-align: left;
+        }
+
+        .sales-table thead {
+            background: #eaf2ee;
+        }
+
+        .sales-table th {
+            color: #204b3d;
+            font-weight: 600;
+            padding: 16px;
+            font-size: 14px;
+            border-bottom: 2px solid #d8e5dd;
+            white-space: nowrap;
+        }
+
+        .sales-table td {
+            padding: 15px 16px;
+            border-bottom: 1px solid #edf0ed;
+            color: #444444;
+            font-size: 14px;
+        }
+
+        .sales-table tbody tr:nth-child(even) {
+            background: #f9fbf9;
+        }
+
+        .sales-table tbody tr:hover {
+            background: #f0f6f2;
+        }
+
+        .sales-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .sales-amount {
+            font-weight: 600;
+            color: #245c48 !important;
+        }
+
+        .empty-sales {
+            text-align: center;
+            padding: 35px !important;
+            color: #888888 !important;
+        }
+
+        .sales-form {
+            padding: 25px;
+        }
+
+        .sales-form select,
+        .sales-form input {
+            width: 100%;
+            max-width: 500px;
+            box-sizing: border-box;
+        }
+
+        .sales-form p {
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .sales-form button {
+            margin-top: 10px;
+        }
+
+        .sales-alert {
+            padding: 12px 16px;
+            margin: 12px 0;
+            border-radius: 8px;
+            background: #eaf2ee;
+            color: #245c48;
+        }
+    </style>
 </head>
 
 <body>
@@ -18,11 +108,14 @@
 
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% for category, message in messages %}
-                <div class="alert">
-                    <p>{{ message }}</p>
+                <div class="sales-alert">
+                    {{ message }}
                 </div>
             {% endfor %}
         {% endwith %}
+
+
+        <!-- SALES OVERVIEW -->
 
         <h2 class="section-title">Sales Overview</h2>
 
@@ -45,9 +138,12 @@
 
         </div>
 
+
+        <!-- RECORD NEW SALE -->
+
         <h2 class="section-title">Record New Sale</h2>
 
-        <div class="activity-card">
+        <div class="activity-card sales-form">
 
             <form method="POST">
 
@@ -68,19 +164,36 @@
                 <br><br>
 
                 <p>Quantity Sold</p>
-                <input type="number" name="quantity" min="1" required>
+
+                <input
+                    type="number"
+                    name="quantity"
+                    min="1"
+                    required
+                >
 
                 <br><br>
 
                 <p>Selling Price Per Unit (₹)</p>
-                <input type="number" name="selling_price"
-                       min="0.01" step="0.01" required>
+
+                <input
+                    type="number"
+                    name="selling_price"
+                    min="0.01"
+                    step="0.01"
+                    required
+                >
 
                 <br><br>
 
                 <p>Sale Date</p>
-                <input type="date" name="sale_date"
-                       value="{{ now_date if now_date else '' }}" required>
+
+                <input
+                    type="date"
+                    name="sale_date"
+                    value="{{ now_date if now_date else '' }}"
+                    required
+                >
 
                 <br><br>
 
@@ -90,37 +203,61 @@
 
         </div>
 
+
+        <!-- SALES HISTORY TABLE -->
+
         <h2 class="section-title">Sales History</h2>
 
-        <div class="activity-card">
+        <div class="sales-table-container">
 
-            <div class="activity-header"
-                 style="grid-template-columns: 1.5fr 1fr 1fr 1fr 1.5fr;">
-                <span>Product</span>
-                <span>Quantity</span>
-                <span>Unit Price</span>
-                <span>Total</span>
-                <span>Date</span>
-            </div>
+            <table class="sales-table">
 
-            {% for sale in sales_history %}
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Product Name</th>
+                        <th>Quantity Sold</th>
+                        <th>Unit Price</th>
+                        <th>Total Amount</th>
+                        <th>Sale Date</th>
+                    </tr>
+                </thead>
 
-            <div class="activity-row"
-                 style="grid-template-columns: 1.5fr 1fr 1fr 1fr 1.5fr;">
+                <tbody>
 
-                <span>{{ sale.product_name }}</span>
-                <span>{{ sale.quantity_sold }}</span>
-                <span>₹{{ sale.selling_price }}</span>
-                <span>₹{{ sale.total_amount }}</span>
-                <span>{{ sale.sale_date }}</span>
+                    {% for sale in sales_history %}
 
-            </div>
+                    <tr>
+                        <td>{{ loop.index }}</td>
 
-            {% else %}
+                        <td>{{ sale.product_name }}</td>
 
-            <p>No sales recorded yet.</p>
+                        <td>{{ sale.quantity_sold }}</td>
 
-            {% endfor %}
+                        <td>
+                            ₹{{ "%.2f"|format(sale.selling_price|float) }}
+                        </td>
+
+                        <td class="sales-amount">
+                            ₹{{ "%.2f"|format(sale.total_amount|float) }}
+                        </td>
+
+                        <td>{{ sale.sale_date }}</td>
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="6" class="empty-sales">
+                            No sales recorded yet.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
 
         </div>
 

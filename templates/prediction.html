@@ -4,8 +4,89 @@
     <title>AI Demand Prediction</title>
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        .forecast-table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .forecast-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        .forecast-table th {
+            background: #e8f1ec;
+            color: #193D32;
+            padding: 16px 20px;
+            font-weight: 600;
+            border-bottom: 2px solid #d5e3da;
+        }
+
+        .forecast-table td {
+            padding: 15px 20px;
+            border-bottom: 1px solid #e5ebe7;
+        }
+
+        .forecast-table tbody tr:nth-child(even) {
+            background: #f8faf8;
+        }
+
+        .forecast-table tbody tr:hover {
+            background: #edf5ef;
+        }
+
+        .forecast-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .demand-value {
+            font-weight: 600;
+            color: #193D32;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 350px;
+            width: 100%;
+        }
+
+        .warning-card {
+            background: #fff8e6;
+            border-left: 5px solid #e5a000;
+            padding: 18px;
+            margin: 20px 0;
+            border-radius: 8px;
+            color: #765400;
+        }
+
+        .accuracy-card {
+            background: #f1f7f3;
+            border-left: 5px solid #193D32;
+            padding: 18px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .accuracy-card h3 {
+            color: #193D32;
+            margin-bottom: 10px;
+        }
+
+        .accuracy-value {
+            font-size: 25px;
+            font-weight: 700;
+            color: #193D32;
+        }
+
+        .info-text {
+            color: #66756c;
+            font-size: 13px;
+        }
+    </style>
 </head>
 
 <body>
@@ -30,8 +111,8 @@
 
                     {% for product in products %}
                     <option value="{{ product.product_id }}"
-                        {% if selected_product == product.product_id %}selected{% endif %}>
-                        {{ product.product_name }}
+                        {% if selected_product|string == product.product_id|string %}selected{% endif %}>
+                        {{ product.product_name }} (ID: {{ product.product_id }})
                     </option>
                     {% endfor %}
 
@@ -55,6 +136,19 @@
                 </div>
 
             {% else %}
+
+                {% if prediction.warning %}
+
+                    <div class="warning-card">
+                        <h3>⚠️ Sales Data Warning</h3>
+                        <p>{{ prediction.warning }}</p>
+                        <p>
+                            Missing or incomplete recent sales records may
+                            affect prediction reliability.
+                        </p>
+                    </div>
+
+                {% endif %}
 
                 <h2 class="section-title">Prediction Overview</h2>
 
@@ -80,40 +174,89 @@
 
                 </div>
 
+                <h2 class="section-title">Model Performance</h2>
+
+                <div class="dashboard-cards">
+
+                    <div class="card">
+                        <h3>Mean Absolute Error (MAE)</h3>
+                        <h2>
+                            {{ prediction.mae if prediction.mae is defined else 'N/A' }}
+                        </h2>
+                        <p>Average absolute prediction error</p>
+                    </div>
+
+                    <div class="card">
+                        <h3>Root Mean Squared Error (RMSE)</h3>
+                        <h2>
+                            {{ prediction.rmse if prediction.rmse is defined else 'N/A' }}
+                        </h2>
+                        <p>Penalizes larger prediction errors</p>
+                    </div>
+
+                </div>
+
+                <div class="accuracy-card">
+                    <h3>Understanding Model Performance</h3>
+                    <p>
+                        MAE measures the average difference between actual
+                        and predicted demand.
+                    </p>
+                    <p>
+                        RMSE measures prediction error while giving greater
+                        weight to larger errors.
+                    </p>
+                    <p class="info-text">
+                        Lower MAE and RMSE values generally indicate better
+                        prediction performance. These metrics are based on
+                        historical test data and do not guarantee future accuracy.
+                    </p>
+                </div>
+
                 <h2 class="section-title">7-Day Demand Forecast</h2>
 
                 <div class="activity-card">
-
-                    <canvas
-                        id="forecastChart"
-                        data-forecast='{{ prediction.forecast | tojson | forceescape }}'>
-                    </canvas>
-
+                    <div class="chart-container">
+                        <canvas id="forecastChart"></canvas>
+                    </div>
                 </div>
 
                 <h2 class="section-title">Forecast Details</h2>
 
                 <div class="activity-card">
 
-                    <div class="activity-header"
-                         style="grid-template-columns: 1fr 1fr;">
+                    <div class="forecast-table-wrapper">
 
-                        <span>Date</span>
-                        <span>Predicted Demand</span>
+                        <table class="forecast-table">
+
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Forecast Date</th>
+                                    <th>Predicted Demand</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                {% for item in prediction.forecast %}
+
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td>{{ item.date }}</td>
+
+                                    <td class="demand-value">
+                                        {{ item.predicted_demand }} units
+                                    </td>
+                                </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
 
                     </div>
-
-                    {% for item in prediction.forecast %}
-
-                    <div class="activity-row"
-                         style="grid-template-columns: 1fr 1fr;">
-
-                        <span>{{ item.date }}</span>
-                        <span>{{ item.predicted_demand }} units</span>
-
-                    </div>
-
-                    {% endfor %}
 
                 </div>
 
@@ -125,15 +268,15 @@
 
 </div>
 
+{% if prediction and not prediction.error %}
+
 <script>
+
+    const forecastData = {{ prediction.forecast | tojson }};
 
     const chartElement = document.getElementById('forecastChart');
 
-    if (chartElement) {
-
-        const forecastData = JSON.parse(
-            chartElement.dataset.forecast
-        );
+    if (chartElement && typeof Chart !== 'undefined') {
 
         new Chart(chartElement, {
 
@@ -154,7 +297,9 @@
                     backgroundColor: 'rgba(25, 61, 50, 0.10)',
                     borderWidth: 3,
                     tension: 0.3,
-                    fill: true
+                    fill: true,
+                    pointRadius: 5,
+                    pointHoverRadius: 7
                 }]
 
             },
@@ -162,6 +307,7 @@
             options: {
 
                 responsive: true,
+                maintainAspectRatio: false,
 
                 plugins: {
                     legend: {
@@ -176,6 +322,13 @@
                             display: true,
                             text: 'Predicted Units'
                         }
+                    },
+
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Forecast Date'
+                        }
                     }
                 }
 
@@ -186,6 +339,8 @@
     }
 
 </script>
+
+{% endif %}
 
 <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 

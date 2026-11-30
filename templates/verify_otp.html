@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>OTP Verification | Smart Warehouse</title>
+
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #f3f7f3;
+            font-family: Arial, sans-serif;
+        }
+
+        .otp-container {
+            width: 360px;
+            padding: 38px;
+            background: white;
+            border-radius: 14px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+
+        h1 {
+            color: #185c3a;
+        }
+
+        p {
+            color: #777;
+        }
+
+        .demo-box {
+            background: #e9f5ed;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 25px 0;
+        }
+
+        .demo-box h2 {
+            color: #185c3a;
+            letter-spacing: 5px;
+            margin: 8px 0;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            box-sizing: border-box;
+            text-align: center;
+            font-size: 20px;
+            letter-spacing: 8px;
+            border: 1px solid #ddd;
+            border-radius: 7px;
+            margin: 15px 0 20px;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            background: #185c3a;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #12452c;
+        }
+
+        .message {
+            color: #c0392b;
+        }
+
+        .back-link {
+            display: block;
+            margin-top: 20px;
+            color: #185c3a;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="otp-container">
+
+    <h1>Verify Your Login</h1>
+
+    <p>Enter the 6-digit verification code.</p>
+
+    <div class="demo-box">
+        <p>Your Demo OTP</p>
+        <h2>{{ demo_otp }}</h2>
+        <small>Valid for 5 minutes</small>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <p class="message">{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('auth.verify_otp') }}">
+
+        <input
+            type="text"
+            name="otp"
+            placeholder="000000"
+            maxlength="6"
+            pattern="[0-9]{6}"
+            inputmode="numeric"
+            required
+            autofocus
+        >
+
+        <button type="submit">Verify OTP</button>
+
+    </form>
+
+    <a class="back-link" href="{{ url_for('auth.login') }}">
+        Back to Login
+    </a>
+
+</div>
+
+</body>
+</html>
