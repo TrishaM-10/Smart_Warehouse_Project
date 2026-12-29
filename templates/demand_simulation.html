@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,8 +11,13 @@
           href="{{ url_for('static', filename='css/style.css') }}">
 
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         .simulation-page {
             padding: 25px;
+            max-width: 1200px;
         }
 
         .page-heading {
@@ -27,100 +33,133 @@
         .page-heading p {
             color: #777;
             margin: 0;
+            line-height: 1.6;
         }
 
         .simulation-card,
         .result-card {
             background: white;
             padding: 24px;
-            border-radius: 12px;
+            border-radius: 13px;
             border: 1px solid #e5ebe7;
             margin-bottom: 22px;
-            box-shadow: 0 3px 12px rgba(0,0,0,0.04);
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
         }
 
         .simulation-card h2,
         .result-card h2 {
             color: #174d38;
             margin-top: 0;
-            margin-bottom: 20px;
+            margin-bottom: 22px;
             font-size: 19px;
         }
 
         .form-group {
-            margin-bottom: 22px;
+            margin-bottom: 23px;
         }
 
         .form-group label {
             display: block;
             font-weight: 600;
-            margin-bottom: 9px;
+            margin-bottom: 10px;
             color: #344b3e;
+            font-size: 14px;
         }
 
         .form-group select {
             width: 100%;
-            padding: 12px;
+            padding: 13px;
             border: 1px solid #d5dfd8;
-            border-radius: 7px;
+            border-radius: 8px;
             background: white;
             font-size: 14px;
+            outline: none;
+        }
+
+        .form-group select:focus {
+            border-color: #1d6848;
+            box-shadow: 0 0 0 3px rgba(29, 104, 72, 0.1);
         }
 
         .form-group input[type="range"] {
             width: 100%;
             accent-color: #1d6848;
             cursor: pointer;
+            margin-top: 12px;
+        }
+
+        .percentage-value {
+            color: #176b45;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            color: #89958e;
+            font-size: 12px;
+            margin-top: 5px;
         }
 
         .simulate-btn {
             background: #1d6848;
             color: white;
             border: none;
-            padding: 12px 24px;
-            border-radius: 7px;
+            padding: 13px 25px;
+            border-radius: 8px;
             cursor: pointer;
-            font-weight: 600;
+            font-weight: 700;
+            font-size: 14px;
+            transition: background 0.2s ease;
         }
 
         .simulate-btn:hover {
             background: #154d35;
         }
 
-        /* Simulation Results */
+        .simulate-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* RESULTS */
+
         .result-grid {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 15px;
+            gap: 16px;
         }
 
         .result-item {
             background: #f2f7f3;
             padding: 20px;
-            border-radius: 9px;
+            border-radius: 10px;
             border: 1px solid #e5eee7;
         }
 
         .result-item p {
             color: #6b7c70;
             font-size: 13px;
-            margin: 0 0 10px;
+            margin: 0 0 11px;
+            line-height: 1.5;
         }
 
         .result-item h3 {
             color: #174d38;
             margin: 0;
-            font-size: 23px;
+            font-size: 24px;
+            overflow-wrap: anywhere;
         }
 
-        /* Status Badges */
+        /* STATUS */
+
         .status {
             display: inline-block;
-            padding: 8px 14px;
+            padding: 9px 15px;
             border-radius: 20px;
-            font-weight: 600;
+            font-weight: 700;
             font-size: 13px;
-            margin-top: 18px;
+            margin-top: 20px;
         }
 
         .status-safe {
@@ -138,23 +177,31 @@
             color: #b42318;
         }
 
+        /* MESSAGES */
+
         .error-message {
             background: #fbdada;
             color: #a51e1e;
-            padding: 13px;
-            border-radius: 7px;
+            padding: 14px;
+            border-radius: 8px;
             margin-bottom: 18px;
+            font-size: 13px;
+            line-height: 1.5;
         }
 
         .info-note {
             color: #637468;
             background: #f0f7f2;
             border-left: 4px solid #28784e;
-            padding: 15px;
+            padding: 16px;
             border-radius: 7px;
             margin-top: 20px;
             font-size: 13px;
             line-height: 1.7;
+        }
+
+        .info-note strong {
+            color: #245c48;
         }
 
         @media (max-width: 900px) {
@@ -171,191 +218,235 @@
             .simulation-page {
                 padding: 15px;
             }
+
+            .simulation-card,
+            .result-card {
+                padding: 17px;
+            }
+
+            .page-heading h1 {
+                font-size: 22px;
+            }
         }
     </style>
 </head>
 
 <body>
 
-    <div class="layout">
+<div class="layout">
 
-        {% include 'sidebar.html' %}
+    {% include 'sidebar.html' %}
 
-        <main class="main-content">
+    <main class="main-content">
 
-            <div class="simulation-page">
+        <div class="simulation-page">
 
-                <div class="page-heading">
-                    <h1>What-If Scenario Simulator</h1>
-                    <p>
-                        Explore how changing product demand affects
-                        warehouse inventory.
-                    </p>
-                </div>
+            <!-- PAGE HEADING -->
 
-                <!-- Simulation Form -->
-                <div class="simulation-card">
+            <div class="page-heading">
 
-                    <h2>Demand Change Simulation</h2>
+                <h1>What-If Scenario Simulator</h1>
 
-                    {% if error %}
-                        <div class="error-message">
-                            {{ error }}
-                        </div>
-                    {% endif %}
+                <p>
+                    Explore how changing product demand affects
+                    warehouse inventory and future stock requirements.
+                </p>
 
-                    <form method="POST">
+            </div>
 
-                        <div class="form-group">
+            <!-- SIMULATION FORM -->
 
-                            <label for="product_id">
-                                Select Product
-                            </label>
+            <div class="simulation-card">
 
-                            <select name="product_id"
-                                    id="product_id"
-                                    required>
+                <h2>Demand Change Simulation</h2>
 
-                                <option value="">
-                                    Choose a product
+                {% if error %}
+
+                    <div class="error-message">
+                        {{ error }}
+                    </div>
+
+                {% endif %}
+
+                <form method="POST">
+
+                    <div class="form-group">
+
+                        <label for="product_id">
+                            Select Product
+                        </label>
+
+                        <select name="product_id"
+                                id="product_id"
+                                required>
+
+                            <option value="">
+                                Choose a product
+                            </option>
+
+                            {% for product in products %}
+
+                                <option value="{{ product.product_id }}"
+                                    {% if selected_product and selected_product.product_id == product.product_id %}
+                                        selected
+                                    {% endif %}>
+
+                                    {{ product.product_name }}
+
                                 </option>
 
-                                {% for product in products %}
+                            {% endfor %}
 
-                                    <option value="{{ product.product_id }}"
-                                        {% if selected_product and selected_product.product_id == product.product_id %}
-                                            selected
-                                        {% endif %}>
+                        </select>
 
-                                        {{ product.product_name }}
+                    </div>
 
-                                    </option>
+                    <div class="form-group">
 
-                                {% endfor %}
+                        <label for="demand_change">
+                            Adjust Demand:
+                            <strong class="percentage-value"
+                                    id="percentage">0%</strong>
+                        </label>
 
-                            </select>
+                        <input
+                            type="range"
+                            id="demand_change"
+                            name="demand_change"
+                            min="-50"
+                            max="100"
+                            step="5"
+                            value="{{ simulation.demand_change if simulation else 0 }}"
+                            oninput="updatePercentage(this.value)"
+                        >
 
-                        </div>
-
-                        <div class="form-group">
-
-                            <label for="demand_change">
-                                Adjust Demand:
-                                <strong id="percentage">0%</strong>
-                            </label>
-
-                            <input
-                                type="range"
-                                id="demand_change"
-                                name="demand_change"
-                                min="-50"
-                                max="100"
-                                value="{{ simulation.demand_change if simulation else 0 }}"
-                                oninput="updatePercentage(this.value)"
-                            >
-
-                        </div>
-
-                        <button type="submit" class="simulate-btn">
-                            Run Simulation
-                        </button>
-
-                    </form>
-
-                </div>
-
-                <!-- Simulation Results -->
-                {% if simulation %}
-
-                <div class="result-card">
-
-                    <h2>Simulation Results</h2>
-
-                    <div class="result-grid">
-
-                        <div class="result-item">
-                            <p>Original 7-Day Demand</p>
-                            <h3>{{ simulation.original_demand }}</h3>
-                        </div>
-
-                        <div class="result-item">
-                            <p>Simulated 7-Day Demand</p>
-                            <h3>{{ simulation.simulated_demand }}</h3>
-                        </div>
-
-                        <div class="result-item">
-                            <p>Current Stock</p>
-                            <h3>{{ simulation.current_stock }}</h3>
-                        </div>
-
-                        <div class="result-item">
-                            <p>Projected Stock</p>
-                            <h3>{{ simulation.projected_stock }}</h3>
-                        </div>
-
-                        <div class="result-item">
-                            <p>Recommended Reorder Quantity</p>
-                            <h3>{{ simulation.reorder_quantity }}</h3>
-                        </div>
-
-                        <div class="result-item">
-                            <p>Estimated Reorder Cost</p>
-                            <h3>₹{{ simulation.estimated_cost }}</h3>
+                        <div class="slider-labels">
+                            <span>-50% Decrease</span>
+                            <span>0% Normal</span>
+                            <span>+100% Increase</span>
                         </div>
 
                     </div>
 
-                    {% if simulation.stock_status == 'Stockout Expected' %}
+                    <button type="submit" class="simulate-btn">
+                        Run Simulation →
+                    </button>
 
-                        <span class="status status-danger">
-                            {{ simulation.stock_status }}
-                        </span>
-
-                    {% elif simulation.stock_status == 'Low Stock' %}
-
-                        <span class="status status-warning">
-                            {{ simulation.stock_status }}
-                        </span>
-
-                    {% else %}
-
-                        <span class="status status-safe">
-                            {{ simulation.stock_status }}
-                        </span>
-
-                    {% endif %}
-
-                </div>
-
-                {% endif %}
-
-                <!-- Information -->
-                <div class="info-note">
-
-                    <strong>Note:</strong>
-                    This is a hypothetical simulation. It does not modify
-                    actual inventory, sales records or purchase orders.
-
-                </div>
+                </form>
 
             </div>
 
-        </main>
+            <!-- SIMULATION RESULTS -->
 
-    </div>
+            {% if simulation %}
 
-    <script>
-        const slider = document.getElementById("demand_change");
-        const percentage = document.getElementById("percentage");
+            <div class="result-card">
 
-        function updatePercentage(value) {
-            percentage.textContent = value + "%";
-        }
+                <h2>Simulation Results</h2>
 
-        if (slider && percentage) {
-            updatePercentage(slider.value);
-        }
-    </script>
+                <div class="result-grid">
+
+                    <div class="result-item">
+                        <p>Original 7-Day Demand</p>
+                        <h3>{{ simulation.original_demand }}</h3>
+                    </div>
+
+                    <div class="result-item">
+                        <p>Simulated 7-Day Demand</p>
+                        <h3>{{ simulation.simulated_demand }}</h3>
+                    </div>
+
+                    <div class="result-item">
+                        <p>Current Stock</p>
+                        <h3>{{ simulation.current_stock }}</h3>
+                    </div>
+
+                    <div class="result-item">
+                        <p>Projected Stock</p>
+                        <h3>{{ simulation.projected_stock }}</h3>
+                    </div>
+
+                    <div class="result-item">
+                        <p>Recommended Reorder Quantity</p>
+                        <h3>{{ simulation.reorder_quantity }}</h3>
+                    </div>
+
+                    <div class="result-item">
+                        <p>Estimated Reorder Cost</p>
+                        <h3>₹{{ "%.2f"|format(simulation.estimated_cost) }}</h3>
+                    </div>
+
+                </div>
+
+                <!-- INVENTORY STATUS -->
+
+                {% if simulation.stock_status == 'Stockout Expected' %}
+
+                    <span class="status status-danger">
+                        {{ simulation.stock_status }}
+                    </span>
+
+                {% elif simulation.stock_status == 'Low Stock' %}
+
+                    <span class="status status-warning">
+                        {{ simulation.stock_status }}
+                    </span>
+
+                {% else %}
+
+                    <span class="status status-safe">
+                        {{ simulation.stock_status }}
+                    </span>
+
+                {% endif %}
+
+            </div>
+
+            {% endif %}
+
+            <!-- INFORMATION -->
+
+            <div class="info-note">
+
+                <strong>How it works:</strong>
+
+                The system generates a 7-day demand forecast using
+                the prediction model. You can increase or decrease
+                the predicted demand and observe its effect on
+                projected stock and reorder requirements.
+
+                <br><br>
+
+                <strong>Note:</strong>
+                This is a hypothetical simulation. It does not modify
+                actual inventory, sales records or purchase orders.
+
+            </div>
+
+        </div>
+
+    </main>
+
+</div>
+
+<script>
+
+    const slider = document.getElementById("demand_change");
+    const percentage = document.getElementById("percentage");
+
+    function updatePercentage(value) {
+
+        percentage.textContent = value + "%";
+
+    }
+
+    if (slider && percentage) {
+
+        updatePercentage(slider.value);
+
+    }
+
+</script>
 
 </body>
 </html>

@@ -1,16 +1,77 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Supplier Management</title>
+
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 
     <style>
+        .page-description {
+            color: #718078;
+            margin-bottom: 25px;
+        }
+
+        .supplier-form {
+            padding: 25px;
+        }
+
+        .supplier-form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px 25px;
+            max-width: 900px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #345440;
+        }
+
+        .form-group input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px 14px;
+            border: 1px solid #d8e3db;
+            border-radius: 7px;
+            background: #fff;
+            font-size: 14px;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #397b50;
+            box-shadow: 0 0 0 3px rgba(57, 123, 80, 0.10);
+        }
+
+        .supplier-form button {
+            margin-top: 22px;
+            padding: 12px 23px;
+            background: #28633f;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .supplier-form button:hover {
+            background: #1e5032;
+        }
+
         .supplier-table-container {
             width: 100%;
             overflow-x: auto;
             background: #ffffff;
             border-radius: 12px;
             padding: 20px;
+            box-sizing: border-box;
             box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
             margin-top: 15px;
         }
@@ -28,7 +89,7 @@
 
         .supplier-table th {
             color: #204b3d;
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 600;
             padding: 16px;
             border-bottom: 2px solid #d8e5dd;
@@ -62,7 +123,7 @@
         .supplier-actions {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 9px;
         }
 
         .supplier-actions a,
@@ -73,6 +134,7 @@
             text-decoration: none;
             cursor: pointer;
             border: none;
+            font-weight: 600;
         }
 
         .supplier-edit {
@@ -80,9 +142,17 @@
             color: #245c48;
         }
 
+        .supplier-edit:hover {
+            background: #d3e8da;
+        }
+
         .supplier-delete {
             background: #fceaea;
             color: #b83232;
+        }
+
+        .supplier-delete:hover {
+            background: #f7d5d5;
         }
 
         .supplier-actions form {
@@ -95,24 +165,30 @@
             color: #888 !important;
         }
 
-        .supplier-form {
-            padding: 25px;
+        .alert {
+            padding: 12px 16px;
+            margin-bottom: 15px;
+            border-radius: 7px;
+            background: #e5f5e9;
+            color: #237a3b;
         }
 
-        .supplier-form label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 500;
+        .alert p {
+            margin: 0;
         }
 
-        .supplier-form input {
-            width: 100%;
-            max-width: 500px;
-            box-sizing: border-box;
-        }
+        @media (max-width: 700px) {
+            .supplier-form-grid {
+                grid-template-columns: 1fr;
+            }
 
-        .supplier-form button {
-            margin-top: 10px;
+            .supplier-form {
+                padding: 17px;
+            }
+
+            .supplier-table-container {
+                padding: 12px;
+            }
         }
     </style>
 </head>
@@ -126,7 +202,11 @@
     <main class="main-content">
 
         <h1>Supplier Management</h1>
-        <p>Add and manage warehouse suppliers and their delivery details.</p>
+
+        <p class="page-description">
+            Add, organize and manage warehouse suppliers and their delivery details.
+        </p>
+
 
         <!-- FLASH MESSAGES -->
 
@@ -149,53 +229,93 @@
                   action="{{ url_for('suppliers') }}"
                   onsubmit="return validateSupplierForm(this)">
 
-                <label>Supplier Name</label>
+                <div class="supplier-form-grid">
 
-                <input type="text" name="supplier_name"
-                       placeholder="Enter supplier name" required>
+                    <div class="form-group">
+                        <label for="supplier_name">Supplier Name</label>
 
-                <br><br>
+                        <input
+                            type="text"
+                            id="supplier_name"
+                            name="supplier_name"
+                            maxlength="150"
+                            placeholder="Enter supplier name"
+                            required
+                        >
+                    </div>
 
-                <label>Contact Person</label>
 
-                <input type="text" name="contact_person"
-                       placeholder="Enter contact person">
+                    <div class="form-group">
+                        <label for="contact_person">Contact Person</label>
 
-                <br><br>
+                        <input
+                            type="text"
+                            id="contact_person"
+                            name="contact_person"
+                            placeholder="Enter contact person"
+                        >
+                    </div>
 
-                <label>Phone Number</label>
 
-                <input type="tel" name="phone"
-                       placeholder="Enter 10-digit phone number"
-                       maxlength="10" minlength="10"
-                       pattern="[0-9]{10}"
-                       inputmode="numeric" required>
+                    <div class="form-group">
+                        <label for="phone">Phone Number</label>
 
-                <br><br>
+                        <input
+                            type="tel"
+                            id="phone"
+                            name="phone"
+                            placeholder="Enter 10-digit phone number"
+                            maxlength="10"
+                            minlength="10"
+                            pattern="[0-9]{10}"
+                            inputmode="numeric"
+                            required
+                        >
+                    </div>
 
-                <label>Email</label>
 
-                <input type="email" name="email"
-                       placeholder="example@gmail.com"
-                       pattern="[A-Za-z0-9._%+-]+@gmail\.com"
-                       title="Email must end with @gmail.com"
-                       required>
+                    <div class="form-group">
+                        <label for="email">Email Address</label>
 
-                <br><br>
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            placeholder="example@company.com"
+                            required
+                        >
+                    </div>
 
-                <label>Address</label>
 
-                <input type="text" name="address"
-                       placeholder="Enter supplier address">
+                    <div class="form-group">
+                        <label for="address">Address</label>
 
-                <br><br>
+                        <input
+                            type="text"
+                            id="address"
+                            name="address"
+                            placeholder="Enter supplier address"
+                        >
+                    </div>
 
-                <label>Delivery Lead Time (Days)</label>
 
-                <input type="number" name="delivery_lead_time"
-                       min="0" placeholder="Example: 5" required>
+                    <div class="form-group">
+                        <label for="delivery_lead_time">
+                            Delivery Lead Time (Days)
+                        </label>
 
-                <br><br>
+                        <input
+                            type="number"
+                            id="delivery_lead_time"
+                            name="delivery_lead_time"
+                            min="0"
+                            step="1"
+                            placeholder="Example: 5"
+                            required
+                        >
+                    </div>
+
+                </div>
 
                 <button type="submit">Add Supplier</button>
 
@@ -204,7 +324,7 @@
         </div>
 
 
-        <!-- REGISTERED SUPPLIERS TABLE -->
+        <!-- REGISTERED SUPPLIERS -->
 
         <h2 class="section-title">Registered Suppliers</h2>
 
@@ -228,62 +348,66 @@
 
                     {% for supplier in suppliers %}
 
-                    <tr>
+                        <tr>
 
-                        <td>{{ loop.index }}</td>
+                            <td>{{ loop.index }}</td>
 
-                        <td class="supplier-name">
-                            {{ supplier.supplier_name }}
-                        </td>
+                            <td class="supplier-name">
+                                {{ supplier.supplier_name }}
+                            </td>
 
-                        <td>
-                            {{ supplier.contact_person or 'Not provided' }}
-                        </td>
+                            <td>
+                                {{ supplier.contact_person or 'Not provided' }}
+                            </td>
 
-                        <td>
-                            {{ supplier.phone or 'Not provided' }}
-                        </td>
+                            <td>
+                                {{ supplier.phone or 'Not provided' }}
+                            </td>
 
-                        <td>
-                            {{ supplier.email or 'Not provided' }}
-                        </td>
+                            <td>
+                                {{ supplier.email or 'Not provided' }}
+                            </td>
 
-                        <td>
-                            {{ supplier.delivery_lead_time }} days
-                        </td>
+                            <td>
+                                {{ supplier.delivery_lead_time }} days
+                            </td>
 
-                        <td>
+                            <td>
 
-                            <div class="supplier-actions">
+                                <div class="supplier-actions">
 
-                                <a class="supplier-edit"
-                                   href="{{ url_for('edit_supplier', supplier_id=supplier.supplier_id) }}">
-                                    Edit
-                                </a>
+                                    <a
+                                        class="supplier-edit"
+                                        href="{{ url_for('edit_supplier', supplier_id=supplier.supplier_id) }}"
+                                    >
+                                        Edit
+                                    </a>
 
-                                <form method="POST"
-                                      action="{{ url_for('delete_supplier', supplier_id=supplier.supplier_id) }}"
-                                      onsubmit="return confirm('Are you sure you want to delete this supplier?');">
+                                    <form
+                                        method="POST"
+                                        action="{{ url_for('delete_supplier', supplier_id=supplier.supplier_id) }}"
+                                        onsubmit="return confirm('Are you sure you want to delete this supplier?');"
+                                    >
 
-                                    <button type="submit" class="supplier-delete">
-                                        Delete
-                                    </button>
+                                        <button type="submit" class="supplier-delete">
+                                            Delete
+                                        </button>
 
-                                </form>
+                                    </form>
 
-                            </div>
+                                </div>
 
-                        </td>
+                            </td>
 
-                    </tr>
+                        </tr>
 
                     {% else %}
 
-                    <tr>
-                        <td colspan="7" class="empty-suppliers">
-                            No suppliers added yet.
-                        </td>
-                    </tr>
+                        <tr>
+                            <td colspan="7" class="empty-suppliers">
+                                No suppliers added yet.
+                            </td>
+                        </tr>
 
                     {% endfor %}
 
@@ -302,7 +426,6 @@
 function validateSupplierForm(form) {
 
     const phone = form.phone.value.trim();
-    const email = form.email.value.trim();
 
     if (!/^[0-9]{10}$/.test(phone)) {
         alert("Please enter a valid 10-digit phone number.");
@@ -310,9 +433,11 @@ function validateSupplierForm(form) {
         return false;
     }
 
-    if (!/^[A-Za-z0-9._%+-]+@gmail\.com$/i.test(email)) {
-        alert("Please enter a valid Gmail address ending with @gmail.com.");
-        form.email.focus();
+    const leadTime = Number(form.delivery_lead_time.value);
+
+    if (!Number.isInteger(leadTime) || leadTime < 0) {
+        alert("Please enter a valid delivery lead time.");
+        form.delivery_lead_time.focus();
         return false;
     }
 

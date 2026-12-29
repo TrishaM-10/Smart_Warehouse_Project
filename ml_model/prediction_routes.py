@@ -38,27 +38,46 @@ def prediction_page():
     if request.method == 'POST':
 
         try:
-            selected_product = int(request.form.get('product_id'))
+            product_id = request.form.get('product_id')
 
-            valid_product_ids = [
-                product['product_id'] for product in products
-            ]
-
-            if selected_product not in valid_product_ids:
-                flash("Please select a valid product.", "error")
+            if not product_id:
+                flash("Please select a product.", "error")
 
             else:
-                prediction = forecast_product(selected_product)
+                selected_product = int(product_id)
 
-                if prediction is None:
-                    flash("Unable to generate demand prediction.", "error")
+                valid_product_ids = {
+                    product['product_id'] for product in products
+                }
+
+                if selected_product not in valid_product_ids:
+                    flash("Please select a valid product.", "error")
+                    selected_product = None
+
+                else:
+                    prediction = forecast_product(selected_product)
+
+                    if prediction is None:
+                        flash(
+                            "Unable to generate demand prediction.",
+                            "error"
+                        )
+
+                    elif prediction.get('error'):
+                        flash(prediction['error'], "error")
+                        prediction = None
 
         except (ValueError, TypeError):
+            selected_product = None
             flash("Invalid product selection.", "error")
 
         except Exception as error:
             print("Forecasting Error:", error)
-            flash("Something went wrong while generating the prediction.", "error")
+            prediction = None
+            flash(
+                "Something went wrong while generating the prediction.",
+                "error"
+            )
 
     return render_template(
         'prediction.html',

@@ -1,22 +1,86 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stock Management</title>
+
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 
     <style>
+        .page-description {
+            color: #718078;
+            margin-bottom: 25px;
+        }
+
+        .stock-section {
+            margin-bottom: 28px;
+        }
+
+        .stock-form {
+            max-width: 600px;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 7px;
+            font-weight: 600;
+            color: #345440;
+            font-size: 14px;
+        }
+
+        .stock-form input,
+        .stock-form select {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px 14px;
+            border: 1px solid #d8e3db;
+            border-radius: 7px;
+            font-size: 14px;
+            background: #fff;
+            color: #333;
+        }
+
+        .stock-form input:focus,
+        .stock-form select:focus {
+            outline: none;
+            border-color: #397b50;
+            box-shadow: 0 0 0 3px rgba(57, 123, 80, 0.10);
+        }
+
+        .stock-form button {
+            padding: 12px 22px;
+            border: none;
+            border-radius: 7px;
+            background: #28633f;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .stock-form button:hover {
+            background: #1e5032;
+        }
+
+        .table-card {
+            padding: 20px;
+        }
+
         .stock-table-wrapper {
             width: 100%;
             overflow-x: auto;
-            margin-top: 15px;
         }
 
         .stock-table {
             width: 100%;
             border-collapse: collapse;
-            background: #ffffff;
-            border-radius: 10px;
-            overflow: hidden;
+            background: white;
+            min-width: 550px;
         }
 
         .stock-table th {
@@ -24,7 +88,7 @@
             color: #244b35;
             text-align: left;
             padding: 15px 18px;
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 600;
             white-space: nowrap;
             border-bottom: 1px solid #dce7df;
@@ -55,6 +119,7 @@
             border-radius: 20px;
             font-size: 12px;
             font-weight: 600;
+            white-space: nowrap;
         }
 
         .stock-in {
@@ -67,38 +132,27 @@
             color: #c0392b;
         }
 
+        .quantity-value {
+            font-weight: 600;
+            color: #345440;
+        }
+
         .empty-table {
             text-align: center;
             padding: 25px !important;
             color: #888 !important;
         }
 
-        .stock-form {
-            max-width: 600px;
-        }
-
-        .stock-form input,
-        .stock-form select {
-            width: 100%;
-            box-sizing: border-box;
-            padding: 11px 13px;
-            margin-top: 7px;
-            border: 1px solid #d8e0da;
+        .alert {
+            padding: 12px 16px;
+            margin-bottom: 15px;
             border-radius: 7px;
-            font-size: 14px;
+            background: #e5f5e9;
+            color: #237a3b;
         }
 
-        .stock-form p {
-            margin-bottom: 5px;
-            font-weight: 500;
-        }
-
-        .stock-form button {
-            margin-top: 10px;
-        }
-
-        .table-card {
-            padding: 20px;
+        .alert p {
+            margin: 0;
         }
 
         @media (max-width: 700px) {
@@ -123,7 +177,12 @@
     <main class="main-content">
 
         <h1>Stock Management</h1>
-        <p>Manage incoming stock, outgoing stock and stock history.</p>
+
+        <p class="page-description">
+            Manage incoming stock, outgoing stock and monitor stock movement history.
+        </p>
+
+        <!-- FLASH MESSAGES -->
 
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% for category, message in messages %}
@@ -136,168 +195,228 @@
 
         <!-- RECORD STOCK MOVEMENT -->
 
-        <h2 class="section-title">Record Stock Movement</h2>
+        <section class="stock-section">
 
-        <div class="activity-card">
+            <h2 class="section-title">Record Stock Movement</h2>
 
-            <form method="POST" class="stock-form">
+            <div class="activity-card table-card">
 
-                <p>Select Product</p>
+                <form method="POST" class="stock-form">
 
-                <select name="product_id" required>
-                    <option value="">Choose Product</option>
+                    <div class="form-group">
+                        <label for="product_id">Select Product</label>
 
-                    {% for product in products %}
-                    <option value="{{ product.product_id }}">
-                        {{ product.product_name }}
-                        (Available: {{ product.current_stock }})
-                    </option>
-                    {% endfor %}
+                        <select name="product_id" id="product_id" required>
+                            <option value="">Choose Product</option>
 
-                </select>
-
-                <br><br>
-
-                <p>Movement Type</p>
-
-                <select name="movement_type" required>
-                    <option value="IN">Stock IN</option>
-                    <option value="OUT">Stock OUT</option>
-                </select>
-
-                <br><br>
-
-                <p>Quantity</p>
-
-                <input type="number"
-                       name="quantity"
-                       min="1"
-                       placeholder="Enter quantity"
-                       required>
-
-                <br><br>
-
-                <p>Remarks</p>
-
-                <input type="text"
-                       name="remarks"
-                       placeholder="Enter reason for stock movement">
-
-                <br><br>
-
-                <button type="submit">Update Stock</button>
-
-            </form>
-
-        </div>
+                            {% for product in products %}
+                                <option value="{{ product.product_id }}">
+                                    {{ product.product_name }}
+                                    (Available: {{ product.current_stock }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
 
 
-        <!-- CURRENT STOCK TABLE -->
+                    <div class="form-group">
+                        <label for="movement_type">Movement Type</label>
 
-        <h2 class="section-title">Current Stock</h2>
+                        <select name="movement_type" id="movement_type" required>
+                            <option value="IN">Stock IN</option>
+                            <option value="OUT">Stock OUT</option>
+                        </select>
+                    </div>
 
-        <div class="activity-card table-card">
 
-            <div class="stock-table-wrapper">
+                    <div class="form-group">
+                        <label for="quantity">Quantity</label>
 
-                <table class="stock-table">
+                        <input
+                            type="number"
+                            name="quantity"
+                            id="quantity"
+                            min="1"
+                            step="1"
+                            placeholder="Enter quantity"
+                            required
+                        >
+                    </div>
 
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Product Name</th>
-                            <th>Available Quantity</th>
-                        </tr>
-                    </thead>
 
-                    <tbody>
+                    <div class="form-group">
+                        <label for="remarks">Remarks</label>
 
-                        {% for product in products %}
-                        <tr>
-                            <td>{{ loop.index }}</td>
-                            <td>{{ product.product_name }}</td>
-                            <td>{{ product.current_stock }}</td>
-                        </tr>
+                        <input
+                            type="text"
+                            name="remarks"
+                            id="remarks"
+                            maxlength="255"
+                            placeholder="Enter reason for stock movement"
+                        >
+                    </div>
 
-                        {% else %}
-                        <tr>
-                            <td colspan="3" class="empty-table">
-                                No products available.
-                            </td>
-                        </tr>
-                        {% endfor %}
 
-                    </tbody>
+                    <button type="submit">Update Stock</button>
 
-                </table>
+                </form>
 
             </div>
 
-        </div>
+        </section>
 
 
-        <!-- STOCK MOVEMENT HISTORY TABLE -->
+        <!-- CURRENT STOCK -->
 
-        <h2 class="section-title">Stock Movement History</h2>
+        <section class="stock-section">
 
-        <div class="activity-card table-card">
+            <h2 class="section-title">Current Stock</h2>
 
-            <div class="stock-table-wrapper">
+            <div class="activity-card table-card">
 
-                <table class="stock-table">
+                <div class="stock-table-wrapper">
 
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Product Name</th>
-                            <th>Movement Type</th>
-                            <th>Quantity</th>
-                            <th>Date</th>
-                        </tr>
-                    </thead>
+                    <table class="stock-table">
 
-                    <tbody>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Product Name</th>
+                                <th>Available Quantity</th>
+                                <th>Minimum Stock</th>
+                                <th>Stock Status</th>
+                            </tr>
+                        </thead>
 
-                        {% for movement in movements %}
-                        <tr>
+                        <tbody>
 
-                            <td>{{ loop.index }}</td>
+                            {% for product in products %}
 
-                            <td>{{ movement.product_name }}</td>
+                                <tr>
+                                    <td>{{ loop.index }}</td>
 
-                            <td>
-                                {% if movement.movement_type == 'IN' %}
-                                    <span class="stock-badge stock-in">
-                                        Stock IN
-                                    </span>
-                                {% else %}
-                                    <span class="stock-badge stock-out">
-                                        Stock OUT
-                                    </span>
-                                {% endif %}
-                            </td>
+                                    <td>{{ product.product_name }}</td>
 
-                            <td>{{ movement.quantity }}</td>
+                                    <td class="quantity-value">
+                                        {{ product.current_stock }}
+                                    </td>
 
-                            <td>{{ movement.movement_date }}</td>
+                                    <td>
+                                        {{ product.minimum_stock }}
+                                    </td>
 
-                        </tr>
+                                    <td>
+                                        {% if product.current_stock <= product.minimum_stock %}
+                                            <span class="stock-badge stock-out">
+                                                Low Stock
+                                            </span>
+                                        {% else %}
+                                            <span class="stock-badge stock-in">
+                                                Available
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
 
-                        {% else %}
-                        <tr>
-                            <td colspan="5" class="empty-table">
-                                No stock movements recorded yet.
-                            </td>
-                        </tr>
-                        {% endfor %}
+                            {% else %}
 
-                    </tbody>
+                                <tr>
+                                    <td colspan="5" class="empty-table">
+                                        No products available.
+                                    </td>
+                                </tr>
 
-                </table>
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
 
             </div>
 
-        </div>
+        </section>
+
+
+        <!-- STOCK MOVEMENT HISTORY -->
+
+        <section class="stock-section">
+
+            <h2 class="section-title">Stock Movement History</h2>
+
+            <div class="activity-card table-card">
+
+                <div class="stock-table-wrapper">
+
+                    <table class="stock-table">
+
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Product Name</th>
+                                <th>Movement Type</th>
+                                <th>Quantity</th>
+                                <th>Date</th>
+                                <th>Remarks</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for movement in movements %}
+
+                                <tr>
+
+                                    <td>{{ loop.index }}</td>
+
+                                    <td>{{ movement.product_name }}</td>
+
+                                    <td>
+                                        {% if movement.movement_type == 'IN' %}
+                                            <span class="stock-badge stock-in">
+                                                Stock IN
+                                            </span>
+                                        {% else %}
+                                            <span class="stock-badge stock-out">
+                                                Stock OUT
+                                            </span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td class="quantity-value">
+                                        {{ movement.quantity }}
+                                    </td>
+
+                                    <td>
+                                        {{ movement.movement_date }}
+                                    </td>
+
+                                    <td>
+                                        {{ movement.remarks or '-' }}
+                                    </td>
+
+                                </tr>
+
+                            {% else %}
+
+                                <tr>
+                                    <td colspan="6" class="empty-table">
+                                        No stock movements recorded yet.
+                                    </td>
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
 
     </main>
 

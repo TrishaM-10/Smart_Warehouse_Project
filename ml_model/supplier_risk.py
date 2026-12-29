@@ -1,4 +1,3 @@
-
 from flask import Blueprint, render_template
 from database.db_connection import get_db_connection
 
@@ -56,11 +55,13 @@ def supplier_risk():
 
             risk_reasons = []
 
-            # Suppliers without assigned products
+            # Handle suppliers without assigned products
+
             if products == 0:
 
                 supplier['risk_score'] = None
                 supplier['risk_level'] = "Unassigned"
+
                 supplier['risk_reasons'] = [
                     "No products are currently assigned to this supplier."
                 ]
@@ -68,31 +69,51 @@ def supplier_risk():
                 unassigned_count += 1
                 continue
 
-            # Delivery lead-time risk
+            # 1. Delivery lead-time risk
+
             if lead_time <= 3:
+
                 lead_score = 20
 
             elif lead_time <= 6:
+
                 lead_score = 40
-                risk_reasons.append("Moderate delivery lead time")
+                risk_reasons.append(
+                    "Moderate delivery lead time"
+                )
 
             else:
-                lead_score = 70
-                risk_reasons.append("Long delivery lead time")
 
-            # Product dependency risk
+                lead_score = 70
+                risk_reasons.append(
+                    "Long delivery lead time"
+                )
+
+            # 2. Product dependency risk
+
             if products <= 1:
+
                 dependency_score = 10
 
             elif products <= 3:
+
                 dependency_score = 20
 
             else:
-                dependency_score = 30
-                risk_reasons.append("High product dependency")
 
-            # Overall risk score
-            risk_score = lead_score + dependency_score
+                dependency_score = 30
+                risk_reasons.append(
+                    "High product dependency"
+                )
+
+            # 3. Calculate overall risk score
+
+            risk_score = min(
+                lead_score + dependency_score,
+                100
+            )
+
+            # 4. Classify supplier risk
 
             if risk_score <= 40:
 
@@ -101,7 +122,7 @@ def supplier_risk():
 
                 if not risk_reasons:
                     risk_reasons.append(
-                        "Reliable delivery time and low dependency"
+                        "Short delivery lead time and low product dependency"
                     )
 
             elif risk_score <= 65:
@@ -109,14 +130,28 @@ def supplier_risk():
                 risk_level = "Medium"
                 medium_risk += 1
 
+                if not risk_reasons:
+                    risk_reasons.append(
+                        "Moderate supplier dependency"
+                    )
+
             else:
 
                 risk_level = "High"
                 high_risk += 1
 
+                if not risk_reasons:
+                    risk_reasons.append(
+                        "High combined supplier risk"
+                    )
+
+            # Store results for the HTML page
+
             supplier['risk_score'] = risk_score
             supplier['risk_level'] = risk_level
             supplier['risk_reasons'] = risk_reasons
+
+        # Summary statistics
 
         summary = {
             'total_suppliers': len(suppliers),
@@ -135,6 +170,7 @@ def supplier_risk():
     except Exception as error:
 
         print("Supplier Risk Error:", repr(error))
+
         return "Unable to calculate supplier risk."
 
     finally:

@@ -1,16 +1,80 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Product Management</title>
+
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 
     <style>
+        .page-description {
+            color: #718078;
+            margin-bottom: 25px;
+        }
+
+        .product-form {
+            padding: 25px;
+        }
+
+        .product-form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px 25px;
+            max-width: 900px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #345440;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px 14px;
+            border: 1px solid #d8e3db;
+            border-radius: 7px;
+            background: #fff;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #397b50;
+            box-shadow: 0 0 0 3px rgba(57, 123, 80, 0.10);
+        }
+
+        .product-form button {
+            margin-top: 22px;
+            padding: 12px 23px;
+            background: #28633f;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .product-form button:hover {
+            background: #1e5032;
+        }
+
         .products-table-container {
             width: 100%;
             overflow-x: auto;
-            background: #ffffff;
+            background: #fff;
             border-radius: 12px;
             padding: 20px;
+            box-sizing: border-box;
             box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
             margin-top: 15px;
         }
@@ -28,7 +92,7 @@
 
         .products-table th {
             color: #204b3d;
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 600;
             padding: 16px;
             border-bottom: 2px solid #d8e5dd;
@@ -59,10 +123,34 @@
             color: #204b3d !important;
         }
 
+        .stock-badge {
+            display: inline-block;
+            padding: 5px 11px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .stock-available {
+            background: #e5f5e9;
+            color: #237a3b;
+        }
+
+        .stock-low {
+            background: #fff0dc;
+            color: #a66313;
+        }
+
+        .stock-empty {
+            background: #fdeaea;
+            color: #b83232;
+        }
+
         .product-actions {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 9px;
         }
 
         .product-actions a,
@@ -73,6 +161,7 @@
             text-decoration: none;
             cursor: pointer;
             border: none;
+            font-weight: 600;
         }
 
         .edit-btn {
@@ -80,9 +169,17 @@
             color: #245c48;
         }
 
+        .edit-btn:hover {
+            background: #d3e8da;
+        }
+
         .delete-btn {
             background: #fceaea;
             color: #b83232;
+        }
+
+        .delete-btn:hover {
+            background: #f7d5d5;
         }
 
         .product-actions form {
@@ -95,25 +192,30 @@
             color: #888 !important;
         }
 
-        .product-form {
-            padding: 25px;
+        .alert {
+            padding: 12px 16px;
+            margin-bottom: 15px;
+            border-radius: 7px;
+            background: #e5f5e9;
+            color: #237a3b;
         }
 
-        .product-form label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 500;
+        .alert p {
+            margin: 0;
         }
 
-        .product-form input,
-        .product-form select {
-            width: 100%;
-            max-width: 500px;
-            box-sizing: border-box;
-        }
+        @media (max-width: 700px) {
+            .product-form-grid {
+                grid-template-columns: 1fr;
+            }
 
-        .product-form button {
-            margin-top: 10px;
+            .product-form {
+                padding: 17px;
+            }
+
+            .products-table-container {
+                padding: 12px;
+            }
         }
     </style>
 </head>
@@ -127,7 +229,10 @@
     <main class="main-content">
 
         <h1>Product Management</h1>
-        <p>Add and manage warehouse products.</p>
+
+        <p class="page-description">
+            Add, view, update and manage warehouse products.
+        </p>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% for category, message in messages %}
@@ -137,76 +242,85 @@
             {% endfor %}
         {% endwith %}
 
-
-        <!-- ADD NEW PRODUCT -->
-
         <h2 class="section-title">Add New Product</h2>
 
         <div class="activity-card product-form">
 
             <form method="POST">
 
-                <label>Product Name</label>
-                <input type="text" name="product_name" required>
+                <div class="product-form-grid">
 
-                <br><br>
+                    <div class="form-group">
+                        <label for="product_name">Product Name</label>
+                        <input type="text" id="product_name"
+                               name="product_name"
+                               maxlength="150"
+                               placeholder="Enter product name"
+                               required>
+                    </div>
 
-                <label>Category</label>
+                    <div class="form-group">
+                        <label for="category_id">Category</label>
 
-                <select name="category_id">
-                    <option value="">Select Category</option>
+                        <select name="category_id" id="category_id">
+                            <option value="">Select Category</option>
 
-                    {% for category in categories %}
-                    <option value="{{ category.category_id }}">
-                        {{ category.category_name }}
-                    </option>
-                    {% endfor %}
+                            {% for category in categories %}
+                                <option value="{{ category.category_id }}">
+                                    {{ category.category_name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
 
-                </select>
+                    <div class="form-group">
+                        <label for="supplier_id">Supplier</label>
 
-                <br><br>
+                        <select name="supplier_id" id="supplier_id">
+                            <option value="">Select Supplier</option>
 
-                <label>Supplier</label>
+                            {% for supplier in suppliers %}
+                                <option value="{{ supplier.supplier_id }}">
+                                    {{ supplier.supplier_name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
 
-                <select name="supplier_id">
-                    <option value="">Select Supplier</option>
+                    <div class="form-group">
+                        <label for="unit_price">Unit Price (₹)</label>
+                        <input type="number" id="unit_price"
+                               name="unit_price"
+                               min="0" step="0.01"
+                               placeholder="Enter unit price"
+                               required>
+                    </div>
 
-                    {% for supplier in suppliers %}
-                    <option value="{{ supplier.supplier_id }}">
-                        {{ supplier.supplier_name }}
-                    </option>
-                    {% endfor %}
+                    <div class="form-group">
+                        <label for="current_stock">Current Stock</label>
+                        <input type="number" id="current_stock"
+                               name="current_stock"
+                               min="0" step="1"
+                               placeholder="Enter available stock"
+                               required>
+                    </div>
 
-                </select>
+                    <div class="form-group">
+                        <label for="minimum_stock">Minimum Stock</label>
+                        <input type="number" id="minimum_stock"
+                               name="minimum_stock"
+                               min="0" step="1"
+                               placeholder="Enter minimum stock level"
+                               required>
+                    </div>
 
-                <br><br>
-
-                <label>Unit Price (₹)</label>
-                <input type="number" name="unit_price"
-                       min="0" step="0.01" required>
-
-                <br><br>
-
-                <label>Current Stock</label>
-                <input type="number" name="current_stock"
-                       min="0" required>
-
-                <br><br>
-
-                <label>Minimum Stock</label>
-                <input type="number" name="minimum_stock"
-                       min="0" required>
-
-                <br><br>
+                </div>
 
                 <button type="submit">Add Product</button>
 
             </form>
 
         </div>
-
-
-        <!-- AVAILABLE PRODUCTS TABLE -->
 
         <h2 class="section-title">Available Products</h2>
 
@@ -222,6 +336,7 @@
                         <th>Supplier</th>
                         <th>Unit Price</th>
                         <th>Current Stock</th>
+                        <th>Stock Status</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
@@ -250,8 +365,26 @@
                             ₹{{ "%.2f"|format(product.unit_price|float) }}
                         </td>
 
+                        <td>{{ product.current_stock }}</td>
+
                         <td>
-                            {{ product.current_stock }}
+
+                            {% if product.current_stock == 0 %}
+                                <span class="stock-badge stock-empty">
+                                    Out of Stock
+                                </span>
+
+                            {% elif product.current_stock <= product.minimum_stock %}
+                                <span class="stock-badge stock-low">
+                                    Low Stock
+                                </span>
+
+                            {% else %}
+                                <span class="stock-badge stock-available">
+                                    Available
+                                </span>
+                            {% endif %}
+
                         </td>
 
                         <td>
@@ -265,7 +398,7 @@
 
                                 <form method="POST"
                                       action="{{ url_for('delete_product', product_id=product.product_id) }}"
-                                      onsubmit="return confirm('Delete this product?');">
+                                      onsubmit="return confirm('Are you sure you want to delete this product?');">
 
                                     <button type="submit" class="delete-btn">
                                         Delete
@@ -282,7 +415,7 @@
                     {% else %}
 
                     <tr>
-                        <td colspan="7" class="empty-products">
+                        <td colspan="8" class="empty-products">
                             No products added yet.
                         </td>
                     </tr>

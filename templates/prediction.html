@@ -7,6 +7,11 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <style>
+        .prediction-container {
+            display: grid;
+            gap: 22px;
+        }
+
         .forecast-table-wrapper {
             width: 100%;
             overflow-x: auto;
@@ -66,25 +71,60 @@
         .accuracy-card {
             background: #f1f7f3;
             border-left: 5px solid #193D32;
-            padding: 18px;
+            padding: 20px;
             border-radius: 8px;
             margin-bottom: 20px;
         }
 
         .accuracy-card h3 {
             color: #193D32;
-            margin-bottom: 10px;
+            margin-bottom: 12px;
         }
 
-        .accuracy-value {
-            font-size: 25px;
-            font-weight: 700;
-            color: #193D32;
+        .accuracy-card p {
+            margin-bottom: 8px;
+            line-height: 1.6;
         }
 
         .info-text {
             color: #66756c;
             font-size: 13px;
+        }
+
+        .selection-form {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .selection-form select {
+            min-width: 240px;
+            padding: 12px;
+            border: 1px solid #d5e3da;
+            border-radius: 7px;
+        }
+
+        .empty-forecast {
+            padding: 25px;
+            text-align: center;
+            color: #66756c;
+        }
+
+        @media (max-width: 600px) {
+            .selection-form {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .selection-form select,
+            .selection-form button {
+                width: 100%;
+            }
+
+            .chart-container {
+                height: 280px;
+            }
         }
     </style>
 </head>
@@ -98,13 +138,13 @@
     <main class="main-content">
 
         <h1>AI Demand Prediction</h1>
-        <p>Predict future product demand using historical sales data.</p>
+        <p>Predict future product demand using historical sales data and machine learning.</p>
 
         <h2 class="section-title">Select Product</h2>
 
         <div class="activity-card">
 
-            <form method="POST">
+            <form method="POST" class="selection-form">
 
                 <select name="product_id" required>
                     <option value="">Choose Product</option>
@@ -117,8 +157,6 @@
                     {% endfor %}
 
                 </select>
-
-                <br><br>
 
                 <button type="submit">Generate Prediction</button>
 
@@ -140,7 +178,7 @@
                 {% if prediction.warning %}
 
                     <div class="warning-card">
-                        <h3>⚠️ Sales Data Warning</h3>
+                        <h3>Sales Data Warning</h3>
                         <p>{{ prediction.warning }}</p>
                         <p>
                             Missing or incomplete recent sales records may
@@ -197,28 +235,48 @@
                 </div>
 
                 <div class="accuracy-card">
+
                     <h3>Understanding Model Performance</h3>
+
                     <p>
-                        MAE measures the average difference between actual
-                        and predicted demand.
+                        <strong>MAE:</strong>
+                        Measures the average absolute difference between
+                        actual and predicted demand.
                     </p>
+
                     <p>
-                        RMSE measures prediction error while giving greater
-                        weight to larger errors.
+                        <strong>RMSE:</strong>
+                        Measures prediction error while giving greater
+                        importance to larger errors.
                     </p>
+
                     <p class="info-text">
                         Lower MAE and RMSE values generally indicate better
-                        prediction performance. These metrics are based on
-                        historical test data and do not guarantee future accuracy.
+                        prediction performance. These metrics are calculated
+                        using historical test data and do not guarantee
+                        future prediction accuracy.
                     </p>
+
                 </div>
 
                 <h2 class="section-title">7-Day Demand Forecast</h2>
 
                 <div class="activity-card">
-                    <div class="chart-container">
-                        <canvas id="forecastChart"></canvas>
-                    </div>
+
+                    {% if prediction.forecast %}
+
+                        <div class="chart-container">
+                            <canvas id="forecastChart"></canvas>
+                        </div>
+
+                    {% else %}
+
+                        <div class="empty-forecast">
+                            No forecast data is currently available.
+                        </div>
+
+                    {% endif %}
+
                 </div>
 
                 <h2 class="section-title">Forecast Details</h2>
@@ -244,9 +302,16 @@
                                 <tr>
                                     <td>{{ loop.index }}</td>
                                     <td>{{ item.date }}</td>
-
                                     <td class="demand-value">
                                         {{ item.predicted_demand }} units
+                                    </td>
+                                </tr>
+
+                                {% else %}
+
+                                <tr>
+                                    <td colspan="3" class="empty-forecast">
+                                        No forecast records available.
                                     </td>
                                 </tr>
 
@@ -268,7 +333,7 @@
 
 </div>
 
-{% if prediction and not prediction.error %}
+{% if prediction and not prediction.error and prediction.forecast %}
 
 <script>
 
@@ -316,6 +381,7 @@
                 },
 
                 scales: {
+
                     y: {
                         beginAtZero: true,
                         title: {
@@ -330,6 +396,7 @@
                             text: 'Forecast Date'
                         }
                     }
+
                 }
 
             }

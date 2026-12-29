@@ -4,10 +4,215 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Inventory Risk Detection</title>
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        .main-content {
+            min-width: 0;
+            padding: 25px;
+        }
+
+        .page-description {
+            color: #718078;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+
+        .section-title {
+            color: #263d30;
+            margin: 30px 0 16px;
+            font-size: 21px;
+        }
+
+        .risk-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .risk-summary .card {
+            padding: 22px;
+            background: #ffffff;
+            border: 1px solid #e8eee9;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+            transition: transform 0.2s ease;
+        }
+
+        .risk-summary .card:hover {
+            transform: translateY(-3px);
+        }
+
+        .risk-summary .card h3 {
+            color: #718078;
+            font-size: 14px;
+            margin: 0 0 12px;
+        }
+
+        .risk-summary .card h2 {
+            font-size: 28px;
+            margin: 0 0 8px;
+            color: #245c48;
+        }
+
+        .risk-summary .card p {
+            color: #89958e;
+            font-size: 12px;
+            margin: 0;
+        }
+
+        .risk-table-container {
+            width: 100%;
+            overflow-x: auto;
+            background: #ffffff;
+            border: 1px solid #e8eee9;
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+        }
+
+        .risk-table {
+            width: 100%;
+            min-width: 1050px;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        .risk-table thead {
+            background: #eaf2ee;
+        }
+
+        .risk-table th {
+            padding: 15px;
+            color: #204b3d;
+            font-size: 13px;
+            font-weight: 700;
+            border-bottom: 2px solid #d8e5dd;
+            white-space: nowrap;
+        }
+
+        .risk-table td {
+            padding: 15px;
+            color: #444;
+            font-size: 13px;
+            border-bottom: 1px solid #edf0ed;
+            white-space: nowrap;
+        }
+
+        .risk-table tbody tr:nth-child(even) {
+            background: #f9fbf9;
+        }
+
+        .risk-table tbody tr:hover {
+            background: #f0f6f2;
+        }
+
+        .risk-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .product-name {
+            font-weight: 700;
+            color: #245c48 !important;
+        }
+
+        .risk-badge {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .risk-high {
+            background: #fde5e5;
+            color: #b83232;
+        }
+
+        .risk-medium {
+            background: #fff2d9;
+            color: #a36b00;
+        }
+
+        .risk-low {
+            background: #e2f4e8;
+            color: #237a42;
+        }
+
+        .risk-insufficient {
+            background: #edf0f2;
+            color: #65717a;
+        }
+
+        .risk-no-history {
+            background: #f0ebf8;
+            color: #70509b;
+        }
+
+        .risk-guide {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-top: 15px;
+        }
+
+        .guide-item {
+            padding: 20px;
+            background: #ffffff;
+            border: 1px solid #e8eee9;
+            border-radius: 10px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.035);
+        }
+
+        .guide-item p {
+            color: #718078;
+            font-size: 13px;
+            margin: 12px 0 0;
+            line-height: 1.6;
+        }
+
+        .empty-row {
+            text-align: center;
+            padding: 30px !important;
+            color: #89958e !important;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 16px;
+            }
+
+            .risk-summary {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+            }
+
+            .risk-summary .card {
+                padding: 16px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .risk-summary {
+                grid-template-columns: 1fr;
+            }
+
+            .risk-table-container {
+                padding: 10px;
+            }
+        }
+    </style>
+
 </head>
 
 <body>
@@ -19,11 +224,17 @@
     <main class="main-content">
 
         <h1>Inventory Risk Detection</h1>
-        <p>Identify stockout and overstock risks using recent demand and supplier lead time.</p>
+
+        <p class="page-description">
+            Identify stockout and overstock risks using product demand,
+            current stock levels and supplier delivery lead time.
+        </p>
+
+        <!-- STOCKOUT RISK OVERVIEW -->
 
         <h2 class="section-title">Stockout Risk Overview</h2>
 
-        <div class="dashboard-cards">
+        <div class="risk-summary">
 
             <div class="card">
                 <h3>High Risk</h3>
@@ -51,9 +262,11 @@
 
         </div>
 
+        <!-- OVERSTOCK RISK OVERVIEW -->
+
         <h2 class="section-title">Overstock Risk Overview</h2>
 
-        <div class="dashboard-cards">
+        <div class="risk-summary">
 
             <div class="card">
                 <h3>High Overstock Risk</h3>
@@ -75,13 +288,17 @@
 
         </div>
 
+        <!-- PRODUCT RISK ANALYSIS -->
+
         <h2 class="section-title">Product Risk Analysis</h2>
 
-        <div class="activity-card health-table">
+        <div class="risk-table-container">
 
-            <table>
+            <table class="risk-table">
+
                 <thead>
                     <tr>
+                        <th>#</th>
                         <th>Product</th>
                         <th>Current Stock</th>
                         <th>Daily Demand</th>
@@ -98,10 +315,19 @@
                     {% for product in products %}
 
                     <tr>
-                        <td>{{ product.product_name }}</td>
+
+                        <td>{{ loop.index }}</td>
+
+                        <td class="product-name">
+                            {{ product.product_name }}
+                        </td>
+
                         <td>{{ product.current_stock }}</td>
+
                         <td>{{ product.daily_demand }}</td>
+
                         <td>{{ product.days_of_stock }}</td>
+
                         <td>{{ product.delivery_lead_time }} days</td>
 
                         <td>
@@ -113,54 +339,122 @@
                         </td>
 
                         <td>
-                            {{ product.stockout_risk }}
+
+                            {% set stockout = product.stockout_risk|lower %}
+
+                            {% if stockout == 'high' %}
+                                <span class="risk-badge risk-high">
+                                    {{ product.stockout_risk }}
+                                </span>
+                            {% elif stockout == 'medium' %}
+                                <span class="risk-badge risk-medium">
+                                    {{ product.stockout_risk }}
+                                </span>
+                            {% elif stockout == 'low' %}
+                                <span class="risk-badge risk-low">
+                                    {{ product.stockout_risk }}
+                                </span>
+                            {% elif stockout == 'no sales history' %}
+                                <span class="risk-badge risk-no-history">
+                                    {{ product.stockout_risk }}
+                                </span>
+                            {% else %}
+                                <span class="risk-badge risk-insufficient">
+                                    {{ product.stockout_risk }}
+                                </span>
+                            {% endif %}
+
                         </td>
 
                         <td>
-                            {{ product.overstock_risk }}
+
+                            {% set overstock = product.overstock_risk|lower %}
+
+                            {% if overstock == 'high' %}
+                                <span class="risk-badge risk-high">
+                                    {{ product.overstock_risk }}
+                                </span>
+                            {% elif overstock == 'medium' %}
+                                <span class="risk-badge risk-medium">
+                                    {{ product.overstock_risk }}
+                                </span>
+                            {% elif overstock == 'low' %}
+                                <span class="risk-badge risk-low">
+                                    {{ product.overstock_risk }}
+                                </span>
+                            {% elif overstock == 'no sales history' %}
+                                <span class="risk-badge risk-no-history">
+                                    {{ product.overstock_risk }}
+                                </span>
+                            {% else %}
+                                <span class="risk-badge risk-insufficient">
+                                    {{ product.overstock_risk }}
+                                </span>
+                            {% endif %}
+
                         </td>
+
                     </tr>
 
                     {% else %}
 
                     <tr>
-                        <td colspan="8">No products available.</td>
+                        <td colspan="9" class="empty-row">
+                            No products available.
+                        </td>
                     </tr>
 
                     {% endfor %}
 
                 </tbody>
+
             </table>
 
         </div>
 
+        <!-- RISK ASSESSMENT GUIDE -->
+
         <h2 class="section-title">Risk Assessment Guide</h2>
 
-        <div class="health-guide">
+        <div class="risk-guide">
 
-            <div>
-                <span class="health-status critical">High Risk</span>
-                <p>Immediate attention or corrective action is recommended.</p>
+            <div class="guide-item">
+                <span class="risk-badge risk-high">High Risk</span>
+                <p>
+                    Immediate attention or corrective action is recommended.
+                </p>
             </div>
 
-            <div>
-                <span class="health-status moderate">Medium Risk</span>
-                <p>Monitor inventory and plan necessary adjustments.</p>
+            <div class="guide-item">
+                <span class="risk-badge risk-medium">Medium Risk</span>
+                <p>
+                    Monitor inventory and plan necessary adjustments.
+                </p>
             </div>
 
-            <div>
-                <span class="health-status healthy">Low Risk</span>
-                <p>Current stock levels are within defined risk thresholds.</p>
+            <div class="guide-item">
+                <span class="risk-badge risk-low">Low Risk</span>
+                <p>
+                    Current stock levels are within defined risk thresholds.
+                </p>
             </div>
 
-            <div>
-                <span class="health-status insufficient-data">Insufficient Data</span>
-                <p>Not enough sales records for reliable risk assessment.</p>
+            <div class="guide-item">
+                <span class="risk-badge risk-insufficient">
+                    Insufficient Data
+                </span>
+                <p>
+                    Not enough sales records for reliable risk assessment.
+                </p>
             </div>
 
-            <div>
-                <span class="health-status no-sales-history">No Sales History</span>
-                <p>No sales records are available for this product.</p>
+            <div class="guide-item">
+                <span class="risk-badge risk-no-history">
+                    No Sales History
+                </span>
+                <p>
+                    No sales records are available for this product.
+                </p>
             </div>
 
         </div>
@@ -168,6 +462,8 @@
     </main>
 
 </div>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
 
 </body>
 </html>

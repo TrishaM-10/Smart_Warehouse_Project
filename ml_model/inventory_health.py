@@ -29,25 +29,18 @@ def inventory_health():
                 COALESCE(s.delivery_lead_time, 0)
                 AS delivery_lead_time,
 
-                COALESCE(
-                    SUM(
-                        CASE
-                            WHEN sl.sale_date >=
-                                DATE_SUB(CURDATE(), INTERVAL 30 DAY)
-                            THEN sl.quantity_sold
-                            ELSE 0
-                        END
-                    ), 0
-                ) AS total_sales,
+                COALESCE(SUM(sl.quantity_sold), 0)
+                AS total_sales,
 
-                COUNT(
-                    DISTINCT CASE
-                        WHEN sl.sale_date >=
-                            DATE_SUB(CURDATE(), INTERVAL 30 DAY)
-                        THEN DATE(sl.sale_date)
-                        ELSE NULL
-                    END
-                ) AS sales_days
+                COUNT(DISTINCT DATE(sl.sale_date))
+                AS sales_days,
+
+                DATEDIFF(
+                    MAX(sl.sale_date),
+                    MIN(sl.sale_date)
+                ) + 1 AS history_days,
+
+                MAX(sl.sale_date) AS latest_sale_date
 
             FROM products p
 
@@ -85,19 +78,15 @@ def inventory_health():
             minimum_stock = float(product['minimum_stock'] or 0)
             total_sales = float(product['total_sales'] or 0)
             lead_time = float(product['delivery_lead_time'] or 0)
+
             sales_days = int(product['sales_days'] or 0)
+            history_days = int(product['history_days'] or 0)
 
-            average_daily_demand = total_sales / 30
-
-            product['average_daily_demand'] = round(
-                average_daily_demand, 2
-            )
-
+            product['average_daily_demand'] = 0
             product['required_stock'] = None
             product['health_score'] = None
 
-            # Check whether enough sales history exists
-            if sales_days == 0:
+            if sales_days == 0 or history_days == 0:
 
                 status = "No Sales History"
                 insufficient_count += 1
@@ -108,6 +97,14 @@ def inventory_health():
                 insufficient_count += 1
 
             else:
+
+                average_daily_demand = (
+                    total_sales / history_days
+                )
+
+                product['average_daily_demand'] = round(
+                    average_daily_demand, 2
+                )
 
                 required_stock = max(
                     minimum_stock,
@@ -145,7 +142,6 @@ def inventory_health():
 
             product['health_status'] = status
 
-        # Overall score uses only products with sufficient data
         overall_score = (
             round(total_score / scored_products, 1)
             if scored_products > 0 else 0

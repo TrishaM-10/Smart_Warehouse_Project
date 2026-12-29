@@ -1,17 +1,74 @@
+```html
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Category Management</title>
+
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 
     <style>
+        .page-description {
+            color: #718078;
+            margin-bottom: 25px;
+        }
+
+        .category-form {
+            padding: 25px;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+            max-width: 600px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #345440;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px 14px;
+            border: 1px solid #d8e3db;
+            border-radius: 7px;
+            background: #fff;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #397b50;
+        }
+
+        .category-form button {
+            margin-top: 5px;
+            padding: 12px 23px;
+            background: #28633f;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
         .category-table-container {
             width: 100%;
             overflow-x: auto;
             background: #ffffff;
             border-radius: 12px;
             padding: 20px;
-            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+            box-sizing: border-box;
             margin-top: 15px;
         }
 
@@ -26,42 +83,26 @@
             background: #eaf2ee;
         }
 
+        .category-table th,
+        .category-table td {
+            padding: 15px;
+            border-bottom: 1px solid #edf0ed;
+            font-size: 14px;
+        }
+
         .category-table th {
             color: #204b3d;
-            font-size: 14px;
-            font-weight: 600;
-            padding: 16px;
-            border-bottom: 2px solid #d8e5dd;
-        }
-
-        .category-table td {
-            padding: 15px 16px;
-            border-bottom: 1px solid #edf0ed;
-            color: #444;
-            font-size: 14px;
-        }
-
-        .category-table tbody tr:nth-child(even) {
-            background: #f9fbf9;
-        }
-
-        .category-table tbody tr:hover {
-            background: #f0f6f2;
-        }
-
-        .category-table tbody tr:last-child td {
-            border-bottom: none;
         }
 
         .category-name {
             font-weight: 600;
-            color: #204b3d !important;
+            color: #204b3d;
         }
 
         .category-actions {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 9px;
         }
 
         .category-actions a,
@@ -72,6 +113,7 @@
             text-decoration: none;
             cursor: pointer;
             border: none;
+            font-weight: 600;
         }
 
         .category-edit {
@@ -91,27 +133,25 @@
         .empty-categories {
             text-align: center;
             padding: 35px !important;
-            color: #888 !important;
+            color: #888;
         }
 
-        .category-form {
-            padding: 25px;
+        .alert {
+            padding: 12px 16px;
+            margin-bottom: 15px;
+            border-radius: 7px;
+            background: #e5f5e9;
+            color: #237a3b;
         }
 
-        .category-form label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 500;
+        .alert p {
+            margin: 0;
         }
 
-        .category-form input {
-            width: 100%;
-            max-width: 500px;
-            box-sizing: border-box;
-        }
-
-        .category-form button {
-            margin-top: 10px;
+        @media (max-width: 700px) {
+            .category-form {
+                padding: 17px;
+            }
         }
     </style>
 </head>
@@ -125,9 +165,10 @@
     <main class="main-content">
 
         <h1>Category Management</h1>
-        <p>Create and manage warehouse product categories.</p>
 
-        <!-- FLASH MESSAGES -->
+        <p class="page-description">
+            Create, organize and manage warehouse product categories.
+        </p>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% for category_type, message in messages %}
@@ -137,44 +178,40 @@
             {% endfor %}
         {% endwith %}
 
-
-        <!-- ADD CATEGORY -->
-
         <h2 class="section-title">Add New Category</h2>
 
         <div class="activity-card category-form">
 
             <form method="POST" action="{{ url_for('categories') }}">
 
-                <label>Category Name</label>
+                <div class="form-group">
+                    <label for="category_name">Category Name</label>
+                    <input
+                        type="text"
+                        id="category_name"
+                        name="category_name"
+                        maxlength="100"
+                        placeholder="Enter category name"
+                        required
+                    >
+                </div>
 
-                <input
-                    type="text"
-                    name="category_name"
-                    placeholder="Enter category name"
-                    required
-                >
-
-                <br><br>
-
-                <label>Description</label>
-
-                <input
-                    type="text"
-                    name="description"
-                    placeholder="Enter category description"
-                >
-
-                <br><br>
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea
+                        id="description"
+                        name="description"
+                        rows="3"
+                        maxlength="255"
+                        placeholder="Enter category description"
+                    ></textarea>
+                </div>
 
                 <button type="submit">Add Category</button>
 
             </form>
 
         </div>
-
-
-        <!-- CATEGORY TABLE -->
 
         <h2 class="section-title">Available Categories</h2>
 
@@ -213,21 +250,18 @@
 
                                 <a
                                     href="{{ url_for('edit_category', category_id=category.category_id) }}"
-                                    class="category-edit"
-                                >
+                                    class="category-edit">
                                     Edit
                                 </a>
 
                                 <form
                                     method="POST"
                                     action="{{ url_for('delete_category', category_id=category.category_id) }}"
-                                    onsubmit="return confirm('Are you sure you want to delete this category?');"
-                                >
+                                    onsubmit="return confirm('Are you sure you want to delete this category?');">
 
                                     <button
                                         type="submit"
-                                        class="category-delete"
-                                    >
+                                        class="category-delete">
                                         Delete
                                     </button>
 
@@ -263,3 +297,4 @@
 
 </body>
 </html>
+```

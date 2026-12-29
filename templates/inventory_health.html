@@ -4,10 +4,189 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Inventory Health Score</title>
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .page-description {
+            color: #718078;
+            margin-bottom: 25px;
+        }
+
+        .health-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+
+        .health-summary .card {
+            padding: 22px;
+            border-radius: 12px;
+            background: #ffffff;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .health-summary .card h3 {
+            color: #718078;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        .health-summary .card h2 {
+            color: #245c48;
+            font-size: 27px;
+            margin: 0 0 8px;
+        }
+
+        .health-summary .card p {
+            color: #89958e;
+            font-size: 12px;
+        }
+
+        .health-table-container {
+            width: 100%;
+            overflow-x: auto;
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 20px;
+            box-sizing: border-box;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .health-table {
+            width: 100%;
+            min-width: 850px;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        .health-table thead {
+            background: #eaf2ee;
+        }
+
+        .health-table th {
+            padding: 16px;
+            color: #204b3d;
+            font-size: 13px;
+            font-weight: 600;
+            border-bottom: 2px solid #d8e5dd;
+            white-space: nowrap;
+        }
+
+        .health-table td {
+            padding: 16px;
+            font-size: 14px;
+            color: #444;
+            border-bottom: 1px solid #edf0ed;
+        }
+
+        .health-table tbody tr:nth-child(even) {
+            background: #f9fbf9;
+        }
+
+        .health-table tbody tr:hover {
+            background: #f0f6f2;
+        }
+
+        .health-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .product-name {
+            font-weight: 600;
+            color: #245c48 !important;
+        }
+
+        .health-score-cell {
+            min-width: 130px;
+        }
+
+        .health-progress {
+            height: 7px;
+            width: 100px;
+            background: #e8eee9;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 7px;
+        }
+
+        .health-progress-fill {
+            height: 100%;
+            border-radius: 10px;
+            background: #39865b;
+        }
+
+        .health-status {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .health-status.healthy {
+            background: #e2f4e8;
+            color: #237a42;
+        }
+
+        .health-status.moderate {
+            background: #fff2d9;
+            color: #a36b00;
+        }
+
+        .health-status.critical {
+            background: #fde5e5;
+            color: #b83232;
+        }
+
+        .health-status.insufficient-data {
+            background: #edf0f2;
+            color: #65717a;
+        }
+
+        .health-guide {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 18px;
+            margin-top: 15px;
+        }
+
+        .guide-item {
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+        }
+
+        .guide-item p {
+            color: #718078;
+            font-size: 13px;
+            margin-top: 12px;
+            line-height: 1.5;
+        }
+
+        .empty-row {
+            text-align: center;
+            padding: 30px !important;
+            color: #89958e !important;
+        }
+
+        @media (max-width: 600px) {
+            .health-table-container {
+                padding: 12px;
+            }
+
+            .health-summary {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+    </style>
+
 </head>
 
 <body>
@@ -19,14 +198,23 @@
     <main class="main-content">
 
         <h1>Inventory Health Score</h1>
-        <p>Monitor stock availability and identify products that require attention.</p>
 
-        <div class="dashboard-cards">
+        <p class="page-description">
+            Monitor stock availability and identify products that require attention.
+        </p>
+
+
+        <!-- HEALTH SUMMARY -->
+
+        <div class="health-summary">
 
             <div class="card">
                 <h3>Overall Health Score</h3>
                 <h2>{{ overall_score }} / 100</h2>
-                <p>Average score of {{ scored_products }} products with sufficient data</p>
+                <p>
+                    Average score of {{ scored_products }} products
+                    with sufficient data
+                </p>
             </div>
 
             <div class="card">
@@ -44,7 +232,7 @@
             <div class="card">
                 <h3>Critical Products</h3>
                 <h2>{{ critical_count }}</h2>
-                <p>Require attention</p>
+                <p>Require immediate attention</p>
             </div>
 
             <div class="card">
@@ -55,13 +243,18 @@
 
         </div>
 
+
+        <!-- PRODUCT HEALTH ANALYSIS -->
+
         <h2 class="section-title">Product Health Analysis</h2>
 
-        <div class="activity-card health-table">
+        <div class="health-table-container">
 
-            <table>
+            <table class="health-table">
+
                 <thead>
                     <tr>
+                        <th>#</th>
                         <th>Product</th>
                         <th>Current Stock</th>
                         <th>Daily Demand</th>
@@ -72,13 +265,24 @@
                 </thead>
 
                 <tbody>
+
                     {% for product in products %}
+
                     <tr>
-                        <td>{{ product.product_name }}</td>
 
-                        <td>{{ product.current_stock }}</td>
+                        <td>{{ loop.index }}</td>
 
-                        <td>{{ product.average_daily_demand }}</td>
+                        <td class="product-name">
+                            {{ product.product_name }}
+                        </td>
+
+                        <td>
+                            {{ product.current_stock }}
+                        </td>
+
+                        <td>
+                            {{ product.average_daily_demand }}
+                        </td>
 
                         <td>
                             {% if product.required_stock is not none %}
@@ -88,55 +292,90 @@
                             {% endif %}
                         </td>
 
-                        <td>
-                            <strong>
-                                {% if product.health_score is not none %}
-                                    {{ product.health_score }}%
-                                {% else %}
-                                    N/A
-                                {% endif %}
-                            </strong>
+                        <td class="health-score-cell">
+
+                            {% if product.health_score is not none %}
+
+                                <strong>{{ product.health_score }}%</strong>
+
+                                <div class="health-progress">
+                                    <div class="health-progress-fill"
+                                         style="width: {{ [product.health_score|float, 100]|min }}%;">
+                                    </div>
+                                </div>
+
+                            {% else %}
+
+                                <strong>N/A</strong>
+
+                            {% endif %}
+
                         </td>
 
                         <td>
+
                             <span class="health-status {{ product.health_status|lower|replace(' ', '-') }}">
                                 {{ product.health_status }}
                             </span>
+
                         </td>
+
                     </tr>
 
                     {% else %}
+
                     <tr>
-                        <td colspan="6">No products available.</td>
+                        <td colspan="7" class="empty-row">
+                            No products available.
+                        </td>
                     </tr>
+
                     {% endfor %}
+
                 </tbody>
+
             </table>
 
         </div>
 
-        <h2 class="section-title">Scoring Guide</h2>
+
+        <!-- SCORING GUIDE -->
+
+        <h2 class="section-title">Health Scoring Guide</h2>
 
         <div class="health-guide">
 
-            <div>
+            <div class="guide-item">
                 <span class="health-status healthy">Healthy</span>
-                <p>80–100: Sufficient stock coverage.</p>
+                <p>
+                    <strong>80–100:</strong>
+                    Sufficient stock coverage. Inventory is in good condition.
+                </p>
             </div>
 
-            <div>
+            <div class="guide-item">
                 <span class="health-status moderate">Moderate</span>
-                <p>50–79: Stock requires monitoring.</p>
+                <p>
+                    <strong>50–79:</strong>
+                    Stock requires monitoring to avoid future shortages.
+                </p>
             </div>
 
-            <div>
+            <div class="guide-item">
                 <span class="health-status critical">Critical</span>
-                <p>0–49: Stock requires attention.</p>
+                <p>
+                    <strong>0–49:</strong>
+                    Low stock coverage. Immediate attention is recommended.
+                </p>
             </div>
 
-            <div>
-                <span class="health-status insufficient-data">Insufficient Data</span>
-                <p>Not enough sales records to calculate a reliable score.</p>
+            <div class="guide-item">
+                <span class="health-status insufficient-data">
+                    Insufficient Data
+                </span>
+                <p>
+                    Not enough sales records to calculate a reliable health score.
+                </p>
             </div>
 
         </div>
@@ -144,6 +383,8 @@
     </main>
 
 </div>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
 
 </body>
 </html>

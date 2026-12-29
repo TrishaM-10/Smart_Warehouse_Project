@@ -11,38 +11,40 @@
           href="{{ url_for('static', filename='css/style.css') }}">
 
     <style>
-        .reorder-status {
-            display: inline-block;
-            padding: 6px 12px;
-            border-radius: 20px;
+        .page-description {
+            color: #718078;
+            margin-bottom: 25px;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .summary-grid .card {
+            background: #ffffff;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .summary-grid .card h3 {
+            color: #718078;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        .summary-grid .card h2 {
+            color: #245c48;
+            font-size: 27px;
+            margin: 0 0 8px;
+        }
+
+        .summary-grid .card p {
+            color: #89958e;
             font-size: 12px;
-            font-weight: 600;
-            white-space: nowrap;
-        }
-
-        .order-now {
-            background: #fde8e7;
-            color: #c0392b;
-        }
-
-        .reorder-soon {
-            background: #fff1d6;
-            color: #a36a00;
-        }
-
-        .no-order {
-            background: #e2f5e8;
-            color: #237a3b;
-        }
-
-        .insufficient {
-            background: #fff1d6;
-            color: #a36a00;
-        }
-
-        .no-history {
-            background: #f0eafa;
-            color: #7044a3;
         }
 
         .reorder-table-wrapper {
@@ -52,19 +54,19 @@
 
         .reorder-table {
             width: 100%;
-            min-width: 1100px;
+            min-width: 1150px;
             border-collapse: collapse;
+            text-align: left;
         }
 
         .reorder-table th {
-            background: #edf4ef;
-            color: #185c3a;
-            padding: 15px 14px;
-            text-align: left;
+            background: #eaf2ee;
+            color: #204b3d;
+            padding: 16px 14px;
             font-size: 13px;
             font-weight: 600;
             white-space: nowrap;
-            border-bottom: 1px solid #dce7df;
+            border-bottom: 2px solid #d8e5dd;
         }
 
         .reorder-table td {
@@ -76,45 +78,87 @@
         }
 
         .reorder-table tbody tr:nth-child(even) {
-            background: #f8faf8;
+            background: #f9fbf9;
         }
 
         .reorder-table tbody tr:hover {
-            background: #f0f6f1;
+            background: #f0f6f2;
+        }
+
+        .reorder-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .product-name {
+            color: #245c48 !important;
+            font-weight: 600;
+        }
+
+        .reorder-status {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .order-now {
+            background: #fde5e5;
+            color: #b83232;
+        }
+
+        .reorder-soon {
+            background: #fff2d9;
+            color: #a36b00;
+        }
+
+        .no-order {
+            background: #e2f4e8;
+            color: #237a42;
+        }
+
+        .insufficient {
+            background: #edf0f2;
+            color: #65717a;
+        }
+
+        .no-history {
+            background: #f0ebf8;
+            color: #70509b;
         }
 
         .quantity-highlight {
-            color: #185c3a;
+            color: #245c48;
             font-weight: 700;
         }
 
         .empty-message {
             text-align: center;
-            padding: 25px !important;
-            color: #888 !important;
+            padding: 30px !important;
+            color: #89958e !important;
         }
 
         .reorder-info {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
             gap: 18px;
         }
 
-        .reorder-info div {
+        .info-item {
             background: #f5f8f5;
             padding: 20px;
             border-radius: 9px;
             border: 1px solid #e8eee9;
         }
 
-        .reorder-info h3 {
-            color: #185c3a;
+        .info-item h3 {
+            color: #245c48;
             font-size: 15px;
-            margin-top: 0;
-            margin-bottom: 10px;
+            margin: 0 0 10px;
         }
 
-        .reorder-info p {
+        .info-item p {
             font-size: 13px;
             color: #718078;
             line-height: 1.6;
@@ -122,33 +166,47 @@
 
         .formula-box {
             background: #edf4ef;
-            padding: 15px;
-            border-radius: 8px;
-            margin-top: 15px;
+            padding: 18px;
+            border-radius: 9px;
+            margin-top: 20px;
+        }
+
+        .formula-box h3 {
+            color: #245c48;
+            margin-bottom: 12px;
         }
 
         .formula-box p {
-            margin: 7px 0;
+            margin: 8px 0;
             color: #365444;
+            font-size: 14px;
         }
 
         .data-note {
-            margin-top: 15px;
-            padding: 14px 18px;
-            background: #f5f8f5;
-            border-left: 4px solid #185c3a;
+            margin-top: 18px;
+            padding: 15px 18px;
+            background: #fff8e6;
+            border-left: 4px solid #e5a000;
             border-radius: 5px;
-            color: #52645a;
+            color: #765400;
             font-size: 13px;
             line-height: 1.6;
         }
 
-        @media(max-width: 700px) {
-            .reorder-info {
-                grid-template-columns: 1fr;
+        .purchase-note {
+            margin-top: 18px;
+            color: #718078;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        @media(max-width: 600px) {
+            .reorder-table-wrapper {
+                margin: 0;
             }
         }
     </style>
+
 </head>
 
 <body>
@@ -161,14 +219,15 @@
 
         <h1>Smart Reorder Recommendations</h1>
 
-        <p>
-            Calculate recommended purchase quantities using recent demand,
-            current stock and supplier delivery time.
+        <p class="page-description">
+            Calculate recommended purchase quantities using historical
+            demand, current stock and supplier delivery time.
         </p>
 
-        <!-- SUMMARY CARDS -->
 
-        <div class="dashboard-cards">
+        <!-- REORDER SUMMARY -->
+
+        <div class="summary-grid">
 
             <div class="card">
                 <h3>Products Analysed</h3>
@@ -197,14 +256,15 @@
             <div class="card">
                 <h3>Insufficient Data</h3>
                 <h2>{{ reorder_summary.insufficient_count }}</h2>
-                <p>Products with insufficient sales history</p>
+                <p>Not enough sales history</p>
             </div>
 
         </div>
 
+
         <!-- PURCHASE SUMMARY -->
 
-        <div class="dashboard-cards">
+        <div class="summary-grid">
 
             <div class="card">
                 <h3>Total Recommended Quantity</h3>
@@ -214,13 +274,16 @@
 
             <div class="card">
                 <h3>Estimated Purchase Cost</h3>
-                <h2>₹{{ "%.2f"|format(reorder_summary.estimated_cost) }}</h2>
+                <h2>
+                    ₹{{ "%.2f"|format(reorder_summary.estimated_cost|float) }}
+                </h2>
                 <p>Estimated cost of recommended orders</p>
             </div>
 
         </div>
 
-        <!-- PRODUCT ANALYSIS -->
+
+        <!-- PRODUCT REORDER ANALYSIS -->
 
         <h2 class="section-title">Product Reorder Analysis</h2>
 
@@ -255,8 +318,8 @@
 
                             <td>{{ loop.index }}</td>
 
-                            <td>
-                                <strong>{{ product.product_name }}</strong>
+                            <td class="product-name">
+                                {{ product.product_name }}
                             </td>
 
                             <td>{{ product.current_stock }}</td>
@@ -292,7 +355,7 @@
                             <td>{{ product.delivery_lead_time }} days</td>
 
                             <td>
-                                ₹{{ "%.2f"|format(product.estimated_cost) }}
+                                ₹{{ "%.2f"|format(product.estimated_cost|float) }}
                             </td>
 
                             <td>
@@ -351,7 +414,8 @@
 
         </div>
 
-        <!-- EXPLANATION -->
+
+        <!-- HOW REORDERING WORKS -->
 
         <h2 class="section-title">How Smart Reordering Works</h2>
 
@@ -359,15 +423,15 @@
 
             <div class="reorder-info">
 
-                <div>
+                <div class="info-item">
                     <h3>1. Average Daily Demand</h3>
                     <p>
-                        Calculated using the total quantity sold during
+                        Calculated using total quantity sold during
                         the previous 30 days divided by 30.
                     </p>
                 </div>
 
-                <div>
+                <div class="info-item">
                     <h3>2. Reorder Point</h3>
                     <p>
                         Minimum stock required to cover supplier delivery
@@ -375,7 +439,7 @@
                     </p>
                 </div>
 
-                <div>
+                <div class="info-item">
                     <h3>3. Target Stock</h3>
                     <p>
                         Stock required to cover supplier delivery time
@@ -383,7 +447,7 @@
                     </p>
                 </div>
 
-                <div>
+                <div class="info-item">
                     <h3>4. Recommended Quantity</h3>
                     <p>
                         Difference between target stock and current stock,
@@ -393,30 +457,48 @@
 
             </div>
 
+
             <div class="formula-box">
 
-                <p><strong>Reorder Quantity:</strong></p>
-                <p>Target Stock − Current Stock</p>
+                <h3>Calculation Formulas</h3>
 
-                <br>
+                <p>
+                    <strong>Reorder Point:</strong>
+                    Daily Demand × (Lead Time + 3 Days)
+                </p>
 
-                <p><strong>Estimated Purchase Cost:</strong></p>
-                <p>Recommended Quantity × Unit Price</p>
+                <p>
+                    <strong>Target Stock:</strong>
+                    Daily Demand × (Lead Time + 7 Days)
+                </p>
+
+                <p>
+                    <strong>Recommended Quantity:</strong>
+                    Target Stock − Current Stock
+                </p>
+
+                <p>
+                    <strong>Estimated Purchase Cost:</strong>
+                    Recommended Quantity × Unit Price
+                </p>
 
             </div>
 
+
             <div class="data-note">
+
                 <strong>Data Reliability:</strong>
+
                 Products require at least 7 distinct sales days within
                 the previous 30 days for reorder calculations.
                 Products with insufficient history are excluded from
                 purchase recommendations.
+
             </div>
 
-            <br>
 
-            <p>
-                These are system-generated recommendations.
+            <p class="purchase-note">
+                These are system-generated purchase recommendations.
                 Actual purchase orders are not automatically placed.
             </p>
 

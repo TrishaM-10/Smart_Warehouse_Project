@@ -3,59 +3,78 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login | Smart Warehouse</title>
 
-    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
+    <title>Login | Smart Warehouse</title>
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             margin: 0;
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
-            background: #f3f7f3;
+            background: #f4f7f4;
             font-family: Arial, sans-serif;
         }
 
         .login-container {
-            width: 360px;
-            padding: 38px;
+            width: 380px;
+            max-width: 90%;
             background: white;
-            border-radius: 14px;
-            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+            padding: 35px;
+            border-radius: 10px;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.08);
         }
 
-        .login-container h1 {
-            color: #185c3a;
+        .brand {
             text-align: center;
-            margin-bottom: 8px;
+            margin-bottom: 30px;
+        }
+
+        .brand-icon {
+            font-size: 35px;
+            color: #185c3a;
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            font-size: 25px;
+            color: #185c3a;
+            margin: 0;
         }
 
         .subtitle {
-            text-align: center;
             color: #777;
-            margin-bottom: 30px;
+            font-size: 13px;
+            margin-top: 8px;
         }
 
         label {
             display: block;
-            margin-bottom: 8px;
-            font-weight: bold;
+            font-size: 14px;
+            font-weight: 600;
             color: #333;
+            margin-bottom: 8px;
         }
 
         input {
             width: 100%;
             padding: 12px;
-            margin-bottom: 20px;
             border: 1px solid #ddd;
-            border-radius: 7px;
-            box-sizing: border-box;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #185c3a;
         }
 
         .password-wrapper {
@@ -69,25 +88,12 @@
         .toggle-password {
             position: absolute;
             right: 10px;
-            top: 38%;
-            transform: translateY(-50%);
+            top: 8px;
             border: none;
             background: transparent;
-            color: #777;
             cursor: pointer;
-            padding: 5px;
-            width: auto;
-        }
-
-        .toggle-password:hover {
-            background: transparent;
-            color: #185c3a;
-        }
-
-        .toggle-password svg {
-            width: 20px;
-            height: 20px;
-            display: block;
+            font-size: 17px;
+            color: #666;
         }
 
         .login-button {
@@ -96,8 +102,9 @@
             background: #185c3a;
             color: white;
             border: none;
-            border-radius: 7px;
-            font-size: 16px;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 600;
             cursor: pointer;
         }
 
@@ -106,9 +113,38 @@
         }
 
         .message {
-            text-align: center;
-            color: #c0392b;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 13px;
             margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .message-success {
+            background: #e8f5e9;
+            color: #237442;
+        }
+
+        .message-error {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .message-warning {
+            background: #fff4dc;
+            color: #946b13;
+        }
+
+        .message-info {
+            background: #eaf3ff;
+            color: #2862a0;
+        }
+
+        .footer {
+            text-align: center;
+            color: #999;
+            font-size: 12px;
+            margin-top: 25px;
         }
     </style>
 </head>
@@ -117,16 +153,21 @@
 
 <div class="login-container">
 
-    <h1>Smart Warehouse</h1>
-    <p class="subtitle">Demand & Inventory Prediction</p>
+    <div class="brand">
+        <div class="brand-icon">▦</div>
+        <h1>Smart Warehouse</h1>
+        <p class="subtitle">Demand & Inventory Prediction</p>
+    </div>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% for category, message in messages %}
-            <p class="message">{{ message }}</p>
+            <div class="message message-{{ category }}">
+                {{ message }}
+            </div>
         {% endfor %}
     {% endwith %}
 
-    <form method="POST" action="{{ url_for('auth.login') }}" autocomplete="off">
+    <form method="POST" action="{{ url_for('auth.login') }}">
 
         <label for="username">Username</label>
 
@@ -134,8 +175,7 @@
             type="text"
             id="username"
             name="username"
-            placeholder="Enter username"
-            autocomplete="off"
+            placeholder="Enter your username"
             required
         >
 
@@ -147,53 +187,37 @@
                 type="password"
                 id="password"
                 name="password"
-                placeholder="Enter password"
-                autocomplete="off"
+                placeholder="Enter your password"
                 required
             >
 
             <button
                 type="button"
                 class="toggle-password"
-                onclick="togglePassword('password', this)"
+                onclick="togglePassword()"
                 aria-label="Show password"
-                title="Show password"
-            >
-                <svg viewBox="0 0 24 24"
-                     fill="none"
-                     stroke="currentColor"
-                     stroke-width="2"
-                     stroke-linecap="round"
-                     stroke-linejoin="round">
-
-                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/>
-                    <circle cx="12" cy="12" r="3"/>
-
-                </svg>
-            </button>
+            >◉</button>
 
         </div>
 
-        <button type="submit" class="login-button">Login</button>
+        <button type="submit" class="login-button">
+            Login
+        </button>
 
     </form>
+
+    <div class="footer">
+        Smart Warehouse Management System
+    </div>
 
 </div>
 
 <script>
-    function togglePassword(inputId, button) {
+    function togglePassword() {
+        const password = document.getElementById("password");
 
-        const input = document.getElementById(inputId);
-
-        if (input.type === "password") {
-            input.type = "text";
-            button.setAttribute("aria-label", "Hide password");
-            button.setAttribute("title", "Hide password");
-        } else {
-            input.type = "password";
-            button.setAttribute("aria-label", "Show password");
-            button.setAttribute("title", "Show password");
-        }
+        password.type =
+            password.type === "password" ? "text" : "password";
     }
 </script>
 

@@ -5,12 +5,80 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Warehouse Reports</title>
+    <title>Reports & Analytics | Smart Warehouse</title>
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
 
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        .reports-page {
+            padding: 25px;
+        }
+
+        .page-heading {
+            margin-bottom: 25px;
+        }
+
+        .page-heading h1 {
+            color: #174d38;
+            font-size: 26px;
+            margin-bottom: 8px;
+        }
+
+        .page-heading p {
+            color: #77847b;
+            margin: 0;
+            font-size: 14px;
+        }
+
+        /* SUMMARY CARDS */
+
+        .report-summary {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 21px;
+            border-radius: 12px;
+            border: 1px solid #e5ebe7;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.04);
+        }
+
+        .summary-card p {
+            color: #78857c;
+            font-size: 13px;
+            margin: 0 0 12px;
+        }
+
+        .summary-card h2 {
+            color: #174d38;
+            font-size: 25px;
+            margin: 0 0 7px;
+        }
+
+        .summary-card span {
+            color: #929c95;
+            font-size: 12px;
+        }
+
+        /* SECTION HEADINGS */
+
+        .report-section {
+            color: #174d38;
+            font-size: 19px;
+            margin: 30px 0 15px;
+        }
+
+        /* TABLES */
+
         .report-table-wrapper {
             width: 100%;
             overflow-x: auto;
@@ -18,6 +86,7 @@
             border-radius: 12px;
             padding: 20px;
             margin-bottom: 28px;
+            border: 1px solid #e8eee9;
             box-shadow: 0 3px 12px rgba(0,0,0,0.04);
         }
 
@@ -32,8 +101,8 @@
             text-align: left;
             background: #edf4ef;
             color: #185c3a;
-            font-size: 14px;
-            font-weight: 600;
+            font-size: 13px;
+            font-weight: 700;
             white-space: nowrap;
             border-bottom: 1px solid #dce7df;
         }
@@ -41,9 +110,10 @@
         .report-table td {
             padding: 14px 16px;
             text-align: left;
-            font-size: 14px;
+            font-size: 13px;
             color: #444;
             border-bottom: 1px solid #edf0ed;
+            white-space: nowrap;
         }
 
         .report-table tbody tr:nth-child(even) {
@@ -58,12 +128,14 @@
             border-bottom: none;
         }
 
+        /* STATUS BADGES */
+
         .status {
             display: inline-block;
             padding: 6px 12px;
             border-radius: 20px;
             font-size: 12px;
-            font-weight: 600;
+            font-weight: 700;
             white-space: nowrap;
         }
 
@@ -82,29 +154,90 @@
             color: #bd3030;
         }
 
+        /* EMPTY TABLE MESSAGE */
+
         .empty-message {
             padding: 25px !important;
             color: #888 !important;
             text-align: center !important;
         }
 
+        /* INSIGHTS */
+
+        .insights-container {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 30px;
+        }
+
         .insight-card {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
             background: white;
-            padding: 18px;
-            border-radius: 10px;
-            margin-bottom: 12px;
+            padding: 19px;
+            border-radius: 11px;
+            border: 1px solid #e5ebe7;
             box-shadow: 0 2px 10px rgba(0,0,0,0.03);
         }
 
-        .insight-card p {
-            color: #666;
+        .insight-icon {
+            min-width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #e3f2e8;
+            color: #176b45;
+            border-radius: 50%;
+            font-weight: 700;
         }
 
-        .report-section {
-            margin-top: 28px;
+        .insight-card h3 {
+            color: #245c48;
+            font-size: 14px;
+            margin: 0 0 7px;
+        }
+
+        .insight-card p {
+            color: #68756c;
+            font-size: 13px;
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        .no-insights {
+            background: white;
+            padding: 22px;
+            border-radius: 10px;
+            color: #78857c;
+            border: 1px solid #e5ebe7;
+            grid-column: 1 / -1;
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 1000px) {
+            .report-summary {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
         }
 
         @media (max-width: 700px) {
+            .reports-page {
+                padding: 15px;
+            }
+
+            .report-summary {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .insights-container {
+                grid-template-columns: 1fr;
+            }
+
             .report-table-wrapper {
                 padding: 12px;
             }
@@ -113,8 +246,13 @@
             .report-table td {
                 padding: 11px;
             }
+
+            .page-heading h1 {
+                font-size: 22px;
+            }
         }
     </style>
+
 </head>
 
 <body>
@@ -125,258 +263,286 @@
 
     <main class="main-content">
 
-        <h1>Reports & Analytics</h1>
-        <p>Understand warehouse performance through reports and insights.</p>
+        <div class="reports-page">
 
+            <!-- PAGE HEADING -->
 
-        <!-- SUMMARY CARDS -->
+            <div class="page-heading">
 
-        <div class="dashboard-cards">
+                <h1>Reports & Analytics</h1>
 
-            <div class="card">
-                <h3>Total Products</h3>
-                <h2>{{ total_products }}</h2>
-                <p>Products recorded</p>
+                <p>
+                    Understand warehouse performance through
+                    inventory, sales and demand reports.
+                </p>
+
             </div>
 
-            <div class="card">
-                <h3>Total Sales</h3>
-                <h2>{{ total_sales }}</h2>
-                <p>Units sold</p>
-            </div>
-
-            <div class="card">
-                <h3>Inventory Value</h3>
-                <h2>₹{{ "%.2f"|format(inventory_value) }}</h2>
-                <p>Current stock value</p>
-            </div>
-
-            <div class="card">
-                <h3>Reorder Items</h3>
-                <h2>{{ reorder_items }}</h2>
-                <p>Need replenishment</p>
-            </div>
-
-        </div>
-
-
-        <!-- INVENTORY REPORT -->
-
-        <h2 class="section-title report-section">Inventory Report</h2>
-
-        <div class="report-table-wrapper">
-
-            <table class="report-table">
-
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Product</th>
-                        <th>Category</th>
-                        <th>Current Stock</th>
-                        <th>Minimum Stock</th>
-                        <th>Unit Price</th>
-                        <th>Stock Value</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    {% for item in inventory_report %}
-
-                    <tr>
-                        <td>{{ loop.index }}</td>
-
-                        <td>{{ item.product_name }}</td>
-
-                        <td>
-                            {{ item.category_name or 'Uncategorized' }}
-                        </td>
-
-                        <td>{{ item.current_stock }}</td>
-
-                        <td>{{ item.minimum_stock }}</td>
-
-                        <td>
-                            ₹{{ "%.2f"|format(item.unit_price) }}
-                        </td>
-
-                        <td>
-                            ₹{{ "%.2f"|format(item.stock_value) }}
-                        </td>
-
-                        <td>
-
-                            {% if item.current_stock == 0 %}
-
-                                <span class="status out">
-                                    Out of Stock
-                                </span>
-
-                            {% elif item.current_stock <= item.minimum_stock %}
-
-                                <span class="status low">
-                                    Low Stock
-                                </span>
-
-                            {% else %}
-
-                                <span class="status healthy">
-                                    Healthy
-                                </span>
-
-                            {% endif %}
-
-                        </td>
-                    </tr>
-
-                    {% else %}
-
-                    <tr>
-                        <td colspan="8" class="empty-message">
-                            No inventory records available.
-                        </td>
-                    </tr>
-
-                    {% endfor %}
-
-                </tbody>
-
-            </table>
-
-        </div>
-
-
-        <!-- SALES REPORT -->
-
-        <h2 class="section-title report-section">Sales Report</h2>
-
-        <div class="report-table-wrapper">
-
-            <table class="report-table">
-
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Sale Date</th>
-                        <th>Product</th>
-                        <th>Quantity Sold</th>
-                        <th>Selling Price</th>
-                        <th>Total Amount</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    {% for sale in sales_report %}
-
-                    <tr>
-                        <td>{{ loop.index }}</td>
-
-                        <td>{{ sale.sale_date }}</td>
-
-                        <td>{{ sale.product_name }}</td>
-
-                        <td>{{ sale.quantity_sold }}</td>
-
-                        <td>
-                            ₹{{ "%.2f"|format(sale.selling_price) }}
-                        </td>
-
-                        <td>
-                            ₹{{ "%.2f"|format(sale.total_amount) }}
-                        </td>
-                    </tr>
-
-                    {% else %}
-
-                    <tr>
-                        <td colspan="6" class="empty-message">
-                            No sales records available.
-                        </td>
-                    </tr>
-
-                    {% endfor %}
-
-                </tbody>
-
-            </table>
-
-        </div>
-
-
-        <!-- DEMAND ANALYSIS REPORT -->
-
-        <h2 class="section-title report-section">Demand Analysis Report</h2>
-
-        <div class="report-table-wrapper">
-
-            <table class="report-table">
-
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Product</th>
-                        <th>Total Units Sold</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    {% for item in demand_report %}
-
-                    <tr>
-                        <td>{{ loop.index }}</td>
-
-                        <td>{{ item.product_name }}</td>
-
-                        <td>{{ item.total_demand }}</td>
-                    </tr>
-
-                    {% else %}
-
-                    <tr>
-                        <td colspan="3" class="empty-message">
-                            No historical demand data available.
-                        </td>
-                    </tr>
-
-                    {% endfor %}
-
-                </tbody>
-
-            </table>
-
-        </div>
-
-
-        <!-- INVENTORY INSIGHTS -->
-
-        <h2 class="section-title report-section">Inventory Insights</h2>
-
-        <div class="alerts-container">
-
-            {% for insight in inventory_insights %}
-
-            <div class="alert">
-
-                <span class="alert-icon">i</span>
-
-                <div>
-                    <h3>{{ insight.title }}</h3>
-                    <p>{{ insight.message }}</p>
+            <!-- SUMMARY CARDS -->
+
+            <div class="report-summary">
+
+                <div class="summary-card">
+                    <p>Total Products</p>
+                    <h2>{{ total_products }}</h2>
+                    <span>Products recorded</span>
+                </div>
+
+                <div class="summary-card">
+                    <p>Total Sales</p>
+                    <h2>{{ total_sales }}</h2>
+                    <span>Units sold</span>
+                </div>
+
+                <div class="summary-card">
+                    <p>Inventory Value</p>
+                    <h2>₹{{ "%.2f"|format(inventory_value) }}</h2>
+                    <span>Current stock value</span>
+                </div>
+
+                <div class="summary-card">
+                    <p>Reorder Items</p>
+                    <h2>{{ reorder_items }}</h2>
+                    <span>Need replenishment</span>
                 </div>
 
             </div>
 
-            {% else %}
+            <!-- INVENTORY REPORT -->
 
-            <div class="insight-card">
-                No inventory insights available.
+            <h2 class="report-section">
+                Inventory Report
+            </h2>
+
+            <div class="report-table-wrapper">
+
+                <table class="report-table">
+
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Product</th>
+                            <th>Category</th>
+                            <th>Current Stock</th>
+                            <th>Minimum Stock</th>
+                            <th>Unit Price</th>
+                            <th>Stock Value</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in inventory_report %}
+
+                        <tr>
+
+                            <td>{{ loop.index }}</td>
+
+                            <td>{{ item.product_name }}</td>
+
+                            <td>
+                                {{ item.category_name or 'Uncategorized' }}
+                            </td>
+
+                            <td>{{ item.current_stock }}</td>
+
+                            <td>{{ item.minimum_stock }}</td>
+
+                            <td>
+                                ₹{{ "%.2f"|format(item.unit_price or 0) }}
+                            </td>
+
+                            <td>
+                                ₹{{ "%.2f"|format(item.stock_value or 0) }}
+                            </td>
+
+                            <td>
+
+                                {% if item.current_stock == 0 %}
+
+                                    <span class="status out">
+                                        Out of Stock
+                                    </span>
+
+                                {% elif item.current_stock <= item.minimum_stock %}
+
+                                    <span class="status low">
+                                        Low Stock
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="status healthy">
+                                        Healthy
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="8" class="empty-message">
+                                No inventory records available.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
             </div>
 
-            {% endfor %}
+            <!-- SALES REPORT -->
+
+            <h2 class="report-section">
+                Sales Report
+            </h2>
+
+            <div class="report-table-wrapper">
+
+                <table class="report-table">
+
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Sale Date</th>
+                            <th>Product</th>
+                            <th>Quantity Sold</th>
+                            <th>Selling Price</th>
+                            <th>Total Amount</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for sale in sales_report %}
+
+                        <tr>
+
+                            <td>{{ loop.index }}</td>
+
+                            <td>{{ sale.sale_date }}</td>
+
+                            <td>{{ sale.product_name }}</td>
+
+                            <td>{{ sale.quantity_sold }}</td>
+
+                            <td>
+                                ₹{{ "%.2f"|format(sale.selling_price or 0) }}
+                            </td>
+
+                            <td>
+                                ₹{{ "%.2f"|format(sale.total_amount or 0) }}
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="6" class="empty-message">
+                                No sales records available.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <!-- DEMAND ANALYSIS REPORT -->
+
+            <h2 class="report-section">
+                Demand Analysis Report
+            </h2>
+
+            <div class="report-table-wrapper">
+
+                <table class="report-table">
+
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Product</th>
+                            <th>Total Units Sold</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in demand_report %}
+
+                        <tr>
+
+                            <td>{{ loop.index }}</td>
+
+                            <td>{{ item.product_name }}</td>
+
+                            <td>{{ item.total_demand }}</td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="3" class="empty-message">
+                                No historical demand data available.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <!-- INVENTORY INSIGHTS -->
+
+            <h2 class="report-section">
+                Inventory Insights
+            </h2>
+
+            <div class="insights-container">
+
+                {% for insight in inventory_insights %}
+
+                <div class="insight-card">
+
+                    <div class="insight-icon">
+                        i
+                    </div>
+
+                    <div>
+
+                        <h3>{{ insight.title }}</h3>
+
+                        <p>{{ insight.message }}</p>
+
+                    </div>
+
+                </div>
+
+                {% else %}
+
+                <div class="no-insights">
+                    No inventory insights available.
+                </div>
+
+                {% endfor %}
+
+            </div>
 
         </div>
 

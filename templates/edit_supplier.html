@@ -1,6 +1,8 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit Supplier</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
@@ -8,6 +10,7 @@
 <body>
 
 <div class="layout">
+
     {% include 'sidebar.html' %}
 
     <main class="main-content">
@@ -23,7 +26,8 @@
 
                 <label>Supplier Name</label>
                 <input type="text" name="supplier_name"
-                       value="{{ supplier.supplier_name }}" required>
+                       value="{{ supplier.supplier_name }}"
+                       maxlength="150" required>
 
                 <br><br>
 
@@ -46,9 +50,7 @@
                 <label>Email</label>
                 <input type="email" name="email"
                        value="{{ supplier.email or '' }}"
-                       placeholder="example@gmail.com"
-                       pattern="[A-Za-z0-9._%+-]+@gmail\.com"
-                       title="Email must end with @gmail.com"
+                       placeholder="example@company.com"
                        required>
 
                 <br><br>
@@ -61,7 +63,9 @@
 
                 <label>Delivery Lead Time (Days)</label>
                 <input type="number" name="delivery_lead_time"
-                       min="0" value="{{ supplier.delivery_lead_time }}" required>
+                       min="0" step="1"
+                       value="{{ supplier.delivery_lead_time }}"
+                       required>
 
                 <br><br>
 
@@ -78,8 +82,8 @@
 
 <script>
 function validateSupplierForm(form) {
+
     const phone = form.phone.value.trim();
-    const email = form.email.value.trim();
 
     if (!/^[0-9]{10}$/.test(phone)) {
         alert("Please enter a valid 10-digit phone number.");
@@ -87,9 +91,11 @@ function validateSupplierForm(form) {
         return false;
     }
 
-    if (!/^[A-Za-z0-9._%+-]+@gmail\.com$/.test(email)) {
-        alert("Please enter a valid Gmail address ending with @gmail.com.");
-        form.email.focus();
+    const leadTime = Number(form.delivery_lead_time.value);
+
+    if (!Number.isInteger(leadTime) || leadTime < 0) {
+        alert("Please enter a valid delivery lead time.");
+        form.delivery_lead_time.focus();
         return false;
     }
 

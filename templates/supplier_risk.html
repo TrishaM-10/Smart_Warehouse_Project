@@ -21,12 +21,13 @@
         .page-heading h1 {
             color: #174d38;
             font-size: 26px;
-            margin-bottom: 8px;
+            margin: 0 0 8px;
         }
 
         .page-heading p {
             color: #777;
             margin: 0;
+            font-size: 14px;
         }
 
         /* Summary Cards */
@@ -44,6 +45,12 @@
             border-radius: 12px;
             border: 1px solid #e5ebe7;
             box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .risk-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.07);
         }
 
         .risk-card p {
@@ -94,7 +101,7 @@
         .supplier-table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 900px;
+            min-width: 950px;
         }
 
         .supplier-table th {
@@ -137,7 +144,11 @@
         .supplier-table th:nth-child(5),
         .supplier-table td:nth-child(5),
         .supplier-table th:nth-child(6),
-        .supplier-table td:nth-child(6) {
+        .supplier-table td:nth-child(6),
+        .supplier-table th:nth-child(7),
+        .supplier-table td:nth-child(7),
+        .supplier-table th:nth-child(8),
+        .supplier-table td:nth-child(8) {
             text-align: center;
         }
 
@@ -176,10 +187,17 @@
         }
 
         .risk-reason {
-            color: #718078;
-            font-size: 12px;
+            color: #718078 !important;
+            font-size: 12px !important;
             white-space: normal !important;
             min-width: 190px;
+            line-height: 1.6;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 30px !important;
+            color: #888 !important;
         }
 
         /* Information */
@@ -187,12 +205,16 @@
         .risk-info {
             background: #f0f7f2;
             border-left: 4px solid #28784e;
-            padding: 16px 18px;
+            padding: 18px 20px;
             margin-top: 22px;
             border-radius: 7px;
             color: #43574a;
             font-size: 13px;
-            line-height: 1.7;
+            line-height: 1.8;
+        }
+
+        .risk-info strong {
+            color: #174d38;
         }
 
         @media (max-width: 1100px) {
@@ -205,6 +227,10 @@
             .risk-summary {
                 grid-template-columns: repeat(2, 1fr);
             }
+
+            .supplier-risk-page {
+                padding: 18px;
+            }
         }
 
         @media (max-width: 500px) {
@@ -214,6 +240,10 @@
 
             .supplier-risk-page {
                 padding: 15px;
+            }
+
+            .page-heading h1 {
+                font-size: 22px;
             }
         }
     </style>
@@ -360,6 +390,8 @@
 
                                 {% for reason in supplier.risk_reasons %}
                                     {{ reason }}{% if not loop.last %}<br>{% endif %}
+                                {% else %}
+                                    No additional risk details.
                                 {% endfor %}
 
                             </td>
@@ -369,8 +401,7 @@
                         {% else %}
 
                         <tr>
-                            <td colspan="9"
-                                style="text-align:center; padding:25px;">
+                            <td colspan="9" class="no-data">
                                 No supplier records found.
                             </td>
                         </tr>
@@ -387,11 +418,11 @@
 
             <div class="risk-info">
 
-                <strong>How is supplier risk calculated?</strong>
+                <strong>How is Supplier Risk Calculated?</strong>
 
                 <br>
 
-                The system considers two factors:
+                The system considers two main factors:
 
                 <br>
 

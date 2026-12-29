@@ -24,6 +24,7 @@ def get_sales_data(product_id):
     cursor = None
 
     try:
+
         cursor = db.cursor(dictionary=True)
 
         query = """
@@ -32,11 +33,13 @@ def get_sales_data(product_id):
                 SUM(quantity_sold) AS daily_sales
             FROM sales
             WHERE product_id = %s
+              AND sale_date <= CURDATE()
             GROUP BY DATE(sale_date)
             ORDER BY DATE(sale_date)
         """
 
         cursor.execute(query, (product_id,))
+
         records = cursor.fetchall()
 
         df = pd.DataFrame(records)
@@ -44,20 +47,34 @@ def get_sales_data(product_id):
         if df.empty:
             return df
 
-        df['sale_date'] = pd.to_datetime(df['sale_date'])
+        df['sale_date'] = pd.to_datetime(
+            df['sale_date'],
+            errors='coerce'
+        )
 
         df['daily_sales'] = pd.to_numeric(
             df['daily_sales'],
             errors='coerce'
-        ).fillna(0).astype(float)
+        )
 
-        return df
+        df = df.dropna(
+            subset=['sale_date', 'daily_sales']
+        )
+
+        df = df[df['daily_sales'] >= 0]
+
+        df = df.sort_values('sale_date')
+
+        return df.reset_index(drop=True)
 
     except Exception as error:
+
         print("Sales Data Error:", repr(error))
+
         return pd.DataFrame()
 
     finally:
+
         if cursor is not None:
             cursor.close()
 
@@ -75,7 +92,11 @@ def prepare_data(df):
     df['sale_date'] = pd.to_datetime(df['sale_date'])
 
     df = df.sort_values('sale_date')
+
     df = df.set_index('sale_date')
+
+    # Fill missing calendar dates between
+    # the first and last recorded sales dates.
 
     full_dates = pd.date_range(
         start=df.index.min(),
@@ -84,6 +105,7 @@ def prepare_data(df):
     )
 
     df = df.reindex(full_dates)
+
     df.index.name = 'sale_date'
 
     df['daily_sales'] = df['daily_sales'].fillna(0.0)
@@ -91,13 +113,22 @@ def prepare_data(df):
     df = df.reset_index()
 
     # Date features
+
     df['day'] = df['sale_date'].dt.day
+
     df['month'] = df['sale_date'].dt.month
+
     df['day_of_week'] = df['sale_date'].dt.dayofweek
 
-    # Historical sales features
+    # Previous-day sales
+
     df['lag_1'] = df['daily_sales'].shift(1)
+
+    # Sales from seven days earlier
+
     df['lag_7'] = df['daily_sales'].shift(7)
+
+    # Average sales of previous seven days
 
     df['rolling_7'] = (
         df['daily_sales']
@@ -117,230 +148,322 @@ def prepare_data(df):
 
 def forecast_product(product_id):
 
-    df = get_sales_data(product_id)
+    try:
 
-    if df.empty:
-        return {
-            'error': 'No sales history available for this product.'
-        }
+        # Fetch historical sales
 
-    today = date.today()
+        df = get_sales_data(product_id)
 
-    latest_recorded_date = df['sale_date'].max().date()
+        if df.empty:
 
-    missing_recent_days = max(
-        0,
-        (today - latest_recorded_date).days - 1
-    )
+            return {
+                'error': 'No sales history available for this product.'
+            }
 
-    warning = None
+        today = date.today()
 
-    if missing_recent_days > 0:
+        latest_recorded_date = df['sale_date'].max().date()
 
-        warning = (
-            f"No sales records were found for the last "
-            f"{missing_recent_days} day(s) before today. "
-            f"Recent missing values have been estimated for forecasting. "
-            f"Forecast reliability may be affected."
+        # Check how many recent calendar days
+        # have no recorded sales entries.
+
+        missing_recent_days = max(
+            0,
+            (today - latest_recorded_date).days - 1
         )
 
-    prepared_df = prepare_data(df)
+        warning = None
 
-    if len(prepared_df) < 10:
-        return {
-            'error': (
-                'Not enough historical data. '
-                'At least 17 calendar days are required.'
+        if missing_recent_days > 0:
+
+            warning = (
+                f"No sales records were found for the last "
+                f"{missing_recent_days} day(s) before today. "
+                f"Missing recent values have been estimated "
+                f"using historical average sales. "
+                f"Forecast reliability may be affected."
             )
-        }
 
-    features = [
-        'day',
-        'month',
-        'day_of_week',
-        'lag_1',
-        'lag_7',
-        'rolling_7'
-    ]
+        # Prepare machine learning dataset
 
-    X = prepared_df[features].astype(float)
-    y = prepared_df['daily_sales'].astype(float)
+        prepared_df = prepare_data(df)
 
-    # =====================================
-    # 4. CHRONOLOGICAL TRAIN / TEST SPLIT
-    # =====================================
+        if len(prepared_df) < 10:
 
-    split_index = int(len(prepared_df) * 0.8)
+            return {
+                'error': (
+                    'Not enough historical data. '
+                    'At least 17 calendar days are required.'
+                )
+            }
 
-    X_train = X.iloc[:split_index]
-    X_test = X.iloc[split_index:]
+        # Features used by Random Forest
 
-    y_train = y.iloc[:split_index]
-    y_test = y.iloc[split_index:]
+        features = [
+            'day',
+            'month',
+            'day_of_week',
+            'lag_1',
+            'lag_7',
+            'rolling_7'
+        ]
 
-    if len(X_train) < 5 or len(X_test) < 1:
+        X = prepared_df[features].astype(float)
+
+        y = prepared_df['daily_sales'].astype(float)
+
+        # =====================================
+        # 4. CHRONOLOGICAL TRAIN / TEST SPLIT
+        # =====================================
+
+        split_index = int(len(prepared_df) * 0.8)
+
+        X_train = X.iloc[:split_index]
+
+        X_test = X.iloc[split_index:]
+
+        y_train = y.iloc[:split_index]
+
+        y_test = y.iloc[split_index:]
+
+        if len(X_train) < 5 or len(X_test) < 1:
+
+            return {
+                'error': 'Insufficient data for model evaluation.'
+            }
+
+        # =====================================
+        # 5. TRAIN RANDOM FOREST MODEL
+        # =====================================
+
+        model = RandomForestRegressor(
+            n_estimators=100,
+            random_state=42,
+            max_depth=8,
+            min_samples_leaf=1
+        )
+
+        model.fit(X_train, y_train)
+
+        # =====================================
+        # 6. EVALUATE MODEL
+        # =====================================
+
+        test_predictions = model.predict(X_test)
+
+        mae = mean_absolute_error(
+            y_test,
+            test_predictions
+        )
+
+        rmse = np.sqrt(
+            mean_squared_error(
+                y_test,
+                test_predictions
+            )
+        )
+
+        # =====================================
+        # 7. TRAIN FINAL MODEL
+        # =====================================
+
+        final_model = RandomForestRegressor(
+            n_estimators=100,
+            random_state=42,
+            max_depth=8,
+            min_samples_leaf=1
+        )
+
+        # Train using all available prepared data.
+
+        final_model.fit(X, y)
+
+        # =====================================
+        # 8. PREPARE FORECAST HISTORY
+        # =====================================
+
+        history = df.set_index('sale_date')['daily_sales'].copy()
+
+        history = history.reindex(
+            pd.date_range(
+                start=history.index.min(),
+                end=history.index.max(),
+                freq='D'
+            ),
+            fill_value=0.0
+        )
+
+        forecast_history = history.copy()
+
+        # Estimate missing recent days using
+        # the average of the previous seven days.
+
+        if missing_recent_days > 0:
+
+            recent_average = float(
+                history.tail(7).mean()
+            )
+
+            yesterday = pd.Timestamp(
+                today - timedelta(days=1)
+            )
+
+            missing_dates = pd.date_range(
+                start=history.index.max() + timedelta(days=1),
+                end=yesterday,
+                freq='D'
+            )
+
+            for missing_date in missing_dates:
+
+                forecast_history.loc[missing_date] = recent_average
+
+        forecast_history = forecast_history.sort_index()
+
+        last_sales = forecast_history.astype(float).tolist()
+
+        if len(last_sales) < 7:
+
+            return {
+                'error': 'Not enough historical sales for forecasting.'
+            }
+
+        # =====================================
+        # 9. GENERATE NEXT 7 DAYS FORECAST
+        # =====================================
+
+        forecast_start = today + timedelta(days=1)
+
+        forecast = []
+
+        for i in range(7):
+
+            next_date = pd.Timestamp(
+                forecast_start + timedelta(days=i)
+            )
+
+            # Previous-day demand
+
+            lag_1 = float(last_sales[-1])
+
+            # Demand seven days earlier
+
+            lag_7 = float(last_sales[-7])
+
+            # Average demand over previous seven days
+
+            rolling_7 = float(
+                np.mean(last_sales[-7:])
+            )
+
+            input_data = pd.DataFrame([{
+
+                'day': next_date.day,
+
+                'month': next_date.month,
+
+                'day_of_week': next_date.dayofweek,
+
+                'lag_1': lag_1,
+
+                'lag_7': lag_7,
+
+                'rolling_7': rolling_7
+
+            }])
+
+            predicted_demand = float(
+                final_model.predict(
+                    input_data[features]
+                )[0]
+            )
+
+            predicted_demand = max(
+                0.0,
+                predicted_demand
+            )
+
+            forecast.append({
+
+                'date': next_date.strftime('%d-%m-%Y'),
+
+                'predicted_demand': round(
+                    predicted_demand,
+                    2
+                )
+
+            })
+
+            # Add prediction to history for
+            # the next forecasting iteration.
+
+            last_sales.append(predicted_demand)
+
+        # =====================================
+        # 10. CALCULATE DEMAND TREND
+        # =====================================
+
+        previous_average = float(
+            forecast_history.tail(7).mean()
+        )
+
+        average_demand = float(
+            np.mean([
+                item['predicted_demand']
+                for item in forecast
+            ])
+        )
+
+        if average_demand > previous_average * 1.05:
+
+            trend = 'Increasing'
+
+        elif average_demand < previous_average * 0.95:
+
+            trend = 'Decreasing'
+
+        else:
+
+            trend = 'Stable'
+
+        # =====================================
+        # 11. RETURN RESULTS
+        # =====================================
+
         return {
-            'error': 'Insufficient data for model evaluation.'
+
+            'forecast': forecast,
+
+            'average_demand': round(
+                average_demand,
+                2
+            ),
+
+            'previous_average': round(
+                previous_average,
+                2
+            ),
+
+            'trend': trend,
+
+            'mae': round(
+                float(mae),
+                2
+            ),
+
+            'rmse': round(
+                float(rmse),
+                2
+            ),
+
+            'warning': warning
+
         }
 
-    # =====================================
-    # 5. TRAIN RANDOM FOREST MODEL
-    # =====================================
+    except Exception as error:
 
-    model = RandomForestRegressor(
-        n_estimators=100,
-        random_state=42,
-        max_depth=8
-    )
+        print("Demand Prediction Error:", repr(error))
 
-    model.fit(X_train, y_train)
-
-    # =====================================
-    # 6. EVALUATE MODEL
-    # =====================================
-
-    test_predictions = model.predict(X_test)
-
-    mae = mean_absolute_error(
-        y_test,
-        test_predictions
-    )
-
-    rmse = np.sqrt(
-        mean_squared_error(y_test, test_predictions)
-    )
-
-    # =====================================
-    # 7. TRAIN FINAL MODEL
-    # =====================================
-
-    final_model = RandomForestRegressor(
-        n_estimators=100,
-        random_state=42,
-        max_depth=8
-    )
-
-    final_model.fit(X, y)
-
-    # =====================================
-    # 8. PREPARE FORECAST HISTORY
-    # =====================================
-
-    history = df.set_index('sale_date')['daily_sales'].copy()
-
-    history = history.reindex(
-        pd.date_range(
-            start=history.index.min(),
-            end=history.index.max(),
-            freq='D'
-        ),
-        fill_value=0.0
-    )
-
-    # Estimate missing recent days using the
-    # average of the previous seven recorded days.
-
-    forecast_history = history.copy()
-
-    if missing_recent_days > 0:
-
-        recent_average = float(
-            history.tail(7).mean()
-        )
-
-        yesterday = pd.Timestamp(today - timedelta(days=1))
-
-        missing_dates = pd.date_range(
-            start=history.index.max() + timedelta(days=1),
-            end=yesterday,
-            freq='D'
-        )
-
-        for missing_date in missing_dates:
-
-            forecast_history.loc[missing_date] = recent_average
-
-    forecast_history = forecast_history.sort_index()
-
-    last_sales = forecast_history.astype(float).tolist()
-
-    # =====================================
-    # 9. GENERATE NEXT 7 DAYS FORECAST
-    # =====================================
-
-    forecast_start = today + timedelta(days=1)
-
-    forecast = []
-
-    for i in range(7):
-
-        next_date = pd.Timestamp(
-            forecast_start + timedelta(days=i)
-        )
-
-        lag_1 = float(last_sales[-1])
-        lag_7 = float(last_sales[-7])
-
-        rolling_7 = float(
-            np.mean(last_sales[-7:])
-        )
-
-        input_data = pd.DataFrame([{
-            'day': next_date.day,
-            'month': next_date.month,
-            'day_of_week': next_date.dayofweek,
-            'lag_1': lag_1,
-            'lag_7': lag_7,
-            'rolling_7': rolling_7
-        }])
-
-        predicted_demand = float(
-            final_model.predict(input_data[features])[0]
-        )
-
-        predicted_demand = max(0.0, predicted_demand)
-
-        forecast.append({
-            'date': next_date.strftime('%d-%m-%Y'),
-            'predicted_demand': round(predicted_demand, 2)
-        })
-
-        last_sales.append(predicted_demand)
-
-    # =====================================
-    # 10. CALCULATE DEMAND TREND
-    # =====================================
-
-    previous_average = float(
-        forecast_history.tail(7).mean()
-    )
-
-    average_demand = float(
-        np.mean([
-            item['predicted_demand']
-            for item in forecast
-        ])
-    )
-
-    if average_demand > previous_average * 1.05:
-        trend = 'Increasing'
-
-    elif average_demand < previous_average * 0.95:
-        trend = 'Decreasing'
-
-    else:
-        trend = 'Stable'
-
-    # =====================================
-    # 11. RETURN RESULTS
-    # =====================================
-
-    return {
-        'forecast': forecast,
-        'average_demand': round(average_demand, 2),
-        'previous_average': round(previous_average, 2),
-        'trend': trend,
-        'mae': round(float(mae), 2),
-        'rmse': round(float(rmse), 2),
-        'warning': warning
-    }
+        return {
+            'error': 'An error occurred while generating the demand forecast.'
+        }

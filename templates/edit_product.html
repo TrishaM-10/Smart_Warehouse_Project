@@ -1,8 +1,106 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Edit Product</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .page-description {
+            color: #718078;
+            margin-bottom: 25px;
+        }
+
+        .edit-product-card {
+            background: #ffffff;
+            padding: 28px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+            max-width: 900px;
+        }
+
+        .edit-product-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #345440;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px 14px;
+            border: 1px solid #d8e3db;
+            border-radius: 7px;
+            background: #ffffff;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #397b50;
+            box-shadow: 0 0 0 3px rgba(57, 123, 80, 0.10);
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        .save-btn {
+            padding: 12px 23px;
+            background: #28633f;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .save-btn:hover {
+            background: #1e5032;
+        }
+
+        .cancel-btn {
+            padding: 12px 23px;
+            background: #edf2ee;
+            color: #345440;
+            border-radius: 7px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .cancel-btn:hover {
+            background: #dce9df;
+        }
+
+        @media (max-width: 700px) {
+            .edit-product-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .edit-product-card {
+                padding: 18px;
+            }
+        }
+    </style>
 </head>
 
 <body>
@@ -14,81 +112,116 @@
     <main class="main-content">
 
         <h1>Edit Product</h1>
-        <p>Update the details of your warehouse product.</p>
+
+        <p class="page-description">
+            Update the details of your warehouse product.
+        </p>
 
         <h2 class="section-title">Product Information</h2>
 
-        <div class="activity-card">
+        <div class="edit-product-card">
 
             <form method="POST">
 
-                <label>Product Name</label>
-                <input type="text"
-                       name="product_name"
-                       value="{{ product.product_name }}"
-                       required>
+                <div class="edit-product-grid">
 
-                <br><br>
+                    <div class="form-group">
+                        <label>Product Name</label>
 
-                <label>Category</label>
-                <select name="category_id">
-                    <option value="">Select Category</option>
+                        <input type="text"
+                               name="product_name"
+                               value="{{ product.product_name }}"
+                               maxlength="150"
+                               required>
+                    </div>
 
-                    {% for category in categories %}
-                    <option value="{{ category.category_id }}"
-                        {% if category.category_id == product.category_id %}selected{% endif %}>
-                        {{ category.category_name }}
-                    </option>
-                    {% endfor %}
-                </select>
+                    <div class="form-group">
+                        <label>Category</label>
 
-                <br><br>
+                        <select name="category_id">
 
-                <label>Supplier</label>
-                <select name="supplier_id">
-                    <option value="">Select Supplier</option>
+                            <option value="">Select Category</option>
 
-                    {% for supplier in suppliers %}
-                    <option value="{{ supplier.supplier_id }}"
-                        {% if supplier.supplier_id == product.supplier_id %}selected{% endif %}>
-                        {{ supplier.supplier_name }}
-                    </option>
-                    {% endfor %}
-                </select>
+                            {% for category in categories %}
 
-                <br><br>
+                            <option value="{{ category.category_id }}"
+                                {% if category.category_id|string == product.category_id|string %}selected{% endif %}>
 
-                <label>Unit Price (₹)</label>
-                <input type="number"
-                       name="unit_price"
-                       value="{{ product.unit_price }}"
-                       step="0.01"
-                       min="0"
-                       required>
+                                {{ category.category_name }}
 
-                <br><br>
+                            </option>
 
-                <label>Current Stock</label>
-                <input type="number"
-                       name="current_stock"
-                       value="{{ product.current_stock }}"
-                       min="0"
-                       required>
+                            {% endfor %}
 
-                <br><br>
+                        </select>
+                    </div>
 
-                <label>Minimum Stock Level</label>
-                <input type="number"
-                       name="minimum_stock"
-                       value="{{ product.minimum_stock }}"
-                       min="0"
-                       required>
+                    <div class="form-group">
+                        <label>Supplier</label>
 
-                <br><br>
+                        <select name="supplier_id">
 
-                <button type="submit">Save Changes</button>
+                            <option value="">Select Supplier</option>
 
-                <a href="{{ url_for('products') }}">Cancel</a>
+                            {% for supplier in suppliers %}
+
+                            <option value="{{ supplier.supplier_id }}"
+                                {% if supplier.supplier_id|string == product.supplier_id|string %}selected{% endif %}>
+
+                                {{ supplier.supplier_name }}
+
+                            </option>
+
+                            {% endfor %}
+
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Unit Price (₹)</label>
+
+                        <input type="number"
+                               name="unit_price"
+                               value="{{ product.unit_price }}"
+                               step="0.01"
+                               min="0"
+                               required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Current Stock</label>
+
+                        <input type="number"
+                               name="current_stock"
+                               value="{{ product.current_stock }}"
+                               min="0"
+                               required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Minimum Stock Level</label>
+
+                        <input type="number"
+                               name="minimum_stock"
+                               value="{{ product.minimum_stock }}"
+                               min="0"
+                               required>
+                    </div>
+
+                </div>
+
+                <div class="form-actions">
+
+                    <button type="submit" class="save-btn">
+                        Save Changes
+                    </button>
+
+                    <a href="{{ url_for('products') }}"
+                       class="cancel-btn">
+                        Cancel
+                    </a>
+
+                </div>
 
             </form>
 

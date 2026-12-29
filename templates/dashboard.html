@@ -1,58 +1,143 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Smart Warehouse Dashboard</title>
+
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        .main-content {
+            padding: 25px;
+            min-width: 0;
+        }
+
+        .page-heading {
+            margin-bottom: 25px;
+        }
+
+        .page-heading h1 {
+            margin-bottom: 6px;
+            color: #203c2d;
+        }
+
+        .page-heading p {
+            color: #788078;
+            margin: 0;
+        }
+
+        .section-title {
+            margin: 32px 0 16px;
+            color: #263d30;
+            font-size: 21px;
+        }
+
         .dashboard-cards {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
             gap: 18px;
-            margin-bottom: 25px;
+            margin-bottom: 22px;
+        }
+
+        .dashboard-cards > .card {
+            background: #ffffff;
+            border: 1px solid #e8eee9;
+            border-radius: 13px;
+            padding: 21px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.035);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .dashboard-cards > .card:hover,
+        .insight-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 18px rgba(0, 0, 0, 0.07);
+        }
+
+        .card h3 {
+            font-size: 14px;
+            color: #68766b;
+            font-weight: 600;
+            margin: 0;
         }
 
         .card h2 {
-            margin: 10px 0;
+            font-size: 28px;
+            color: #176b45;
+            margin: 13px 0 7px;
         }
 
-        .section-title {
-            margin-top: 30px;
-            margin-bottom: 15px;
+        .card p {
+            font-size: 12px;
+            color: #8a938c;
+            margin: 0;
         }
 
         .insight-card {
             background: #ffffff;
-            border-radius: 12px;
-            padding: 20px;
-            border: 1px solid #e5e9e5;
-            box-shadow: 0 3px 12px rgba(0,0,0,0.04);
+            border: 1px solid #e5ebe6;
+            border-radius: 13px;
+            padding: 21px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.035);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            min-width: 0;
         }
 
         .insight-card h3 {
-            margin-top: 0;
+            margin: 0;
             font-size: 15px;
             color: #526052;
         }
 
         .insight-value {
-            font-size: 27px;
+            font-size: 29px;
             font-weight: 700;
             color: #176b45;
-            margin: 10px 0;
+            margin: 13px 0 9px;
         }
 
         .insight-card p {
-            color: #777;
+            color: #788078;
             font-size: 13px;
-            margin-bottom: 0;
+            line-height: 1.6;
+            margin: 5px 0;
+        }
+
+        .insight-link {
+            display: inline-block;
+            margin-top: 12px;
+            color: #176b45;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .insight-link:hover {
+            text-decoration: underline;
+        }
+
+        .investment-card {
+            margin-top: 20px;
+            background: #f5faf6;
+            border: 1px solid #dcebe0;
+        }
+
+        .investment-card .insight-value {
+            color: #176b45;
         }
 
         .activity-card {
-            background: white;
-            border-radius: 12px;
-            padding: 15px;
+            background: #ffffff;
+            border: 1px solid #e8eee9;
+            border-radius: 13px;
+            padding: 12px;
             overflow-x: auto;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.035);
         }
 
         .activity-header,
@@ -60,39 +145,75 @@
             display: grid;
             grid-template-columns: 2fr 1fr 1fr 1fr;
             gap: 12px;
-            padding: 13px;
-            min-width: 450px;
+            padding: 14px;
+            min-width: 480px;
+            align-items: center;
         }
 
         .activity-header {
-            font-weight: 600;
-            border-bottom: 1px solid #e5e5e5;
+            font-size: 13px;
+            font-weight: 700;
+            color: #526052;
+            border-bottom: 1px solid #e8eee9;
         }
 
         .activity-row {
-            border-bottom: 1px solid #f0f0f0;
+            font-size: 13px;
+            color: #59645c;
+            border-bottom: 1px solid #f0f3f0;
+        }
+
+        .activity-row:last-child {
+            border-bottom: none;
+        }
+
+        .movement-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .movement-in {
+            color: #176b45;
+            background: #e6f5eb;
+        }
+
+        .movement-out {
+            color: #b45309;
+            background: #fff2df;
+        }
+
+        .movement-other {
+            color: #526078;
+            background: #edf1f7;
         }
 
         .alerts-container {
             display: grid;
-            gap: 15px;
+            gap: 13px;
+            margin-bottom: 25px;
         }
 
         .alert {
             display: flex;
             align-items: center;
             gap: 15px;
-            background: white;
-            padding: 16px;
-            border-radius: 10px;
-            border: 1px solid #eeeeee;
+            background: #ffffff;
+            padding: 17px;
+            border-radius: 12px;
+            border: 1px solid #e8eee9;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.025);
         }
 
         .alert-icon {
+            flex-shrink: 0;
             background: #edf5ee;
             color: #176b45;
-            width: 32px;
-            height: 32px;
+            width: 36px;
+            height: 36px;
             border-radius: 50%;
             display: flex;
             justify-content: center;
@@ -100,32 +221,72 @@
             font-weight: bold;
         }
 
+        .alert-content {
+            min-width: 0;
+        }
+
+        .alert-content h3 {
+            margin: 0 0 5px;
+            font-size: 14px;
+            color: #405044;
+        }
+
+        .alert-content p {
+            margin: 0;
+            font-size: 12px;
+            color: #788078;
+            line-height: 1.5;
+        }
+
         .alert-status {
             margin-left: auto;
-            font-size: 13px;
-            font-weight: 600;
-        }
-
-        .insight-link {
-            display: inline-block;
-            margin-top: 10px;
+            flex-shrink: 0;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 11px;
+            border-radius: 20px;
+            background: #e8f5eb;
             color: #176b45;
-            text-decoration: none;
-            font-size: 13px;
-            font-weight: 600;
         }
 
-        .insight-link:hover {
-            text-decoration: underline;
+        .status-attention {
+            background: #fff1df;
+            color: #a65b0b;
         }
 
-        @media (max-width: 600px) {
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 16px;
+            }
+
+            .dashboard-cards {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+            }
+
+            .dashboard-cards > .card,
+            .insight-card {
+                padding: 16px;
+            }
+
+            .card h2,
+            .insight-value {
+                font-size: 24px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .dashboard-cards {
+                grid-template-columns: 1fr;
+            }
+
             .alert {
+                align-items: flex-start;
                 flex-wrap: wrap;
             }
 
             .alert-status {
-                margin-left: 47px;
+                margin-left: 51px;
             }
         }
     </style>
@@ -139,8 +300,10 @@
 
     <main class="main-content">
 
-        <h1>Warehouse Overview</h1>
-        <p>Welcome to our Smart Warehouse Management System.</p>
+        <div class="page-heading">
+            <h1>Warehouse Overview</h1>
+            <p>Welcome to your Smart Warehouse Management System.</p>
+        </div>
 
         <!-- MAIN DASHBOARD CARDS -->
 
@@ -161,7 +324,7 @@
             <div class="card">
                 <h3>Predicted Demand</h3>
                 <h2>{{ predicted_demand }}</h2>
-                <p>Units - Next 7 days (estimated average)</p>
+                <p>Estimated units for the next 7 days</p>
             </div>
 
             <div class="card">
@@ -171,7 +334,6 @@
             </div>
 
         </div>
-
 
         <!-- INVENTORY OVERVIEW -->
 
@@ -206,11 +368,10 @@
             <div class="card">
                 <h3>Expiring Products</h3>
                 <h2>{{ expiring_products }}</h2>
-                <p>Products expiring in 30 days</p>
+                <p>Products expiring within 30 days</p>
             </div>
 
         </div>
-
 
         <!-- AI AND INVENTORY INTELLIGENCE -->
 
@@ -233,7 +394,6 @@
                 </a>
             </div>
 
-
             <div class="insight-card">
                 <h3>Stockout Risk</h3>
 
@@ -243,9 +403,8 @@
 
                 <p>
                     High-risk products
-
                     {% if medium_stockout_risk > 0 %}
-                        · {{ medium_stockout_risk }} medium-risk
+                        · {{ medium_stockout_risk }} medium-risk products
                     {% endif %}
                 </p>
 
@@ -254,7 +413,6 @@
                     View Details →
                 </a>
             </div>
-
 
             <div class="insight-card">
                 <h3>Smart Reorder</h3>
@@ -269,13 +427,11 @@
                     Suggested quantity: {{ total_recommended_quantity }} units
                 </p>
 
-                <!-- CORRECTED ENDPOINT -->
                 <a href="{{ url_for('reorder.smart_reorder') }}"
                    class="insight-link">
                     View Recommendations →
                 </a>
             </div>
-
 
             <div class="insight-card">
                 <h3>Supplier Risk</h3>
@@ -298,10 +454,9 @@
 
         </div>
 
-
         <!-- REORDER COST SUMMARY -->
 
-        <div class="insight-card" style="margin-top: 20px;">
+        <div class="insight-card investment-card">
 
             <h3>Estimated Reorder Investment</h3>
 
@@ -315,7 +470,6 @@
             </p>
 
         </div>
-
 
         <!-- RECENT STOCK ACTIVITY -->
 
@@ -344,11 +498,11 @@
 
                     <span>
                         {% if activity.movement_type == 'IN' %}
-                            Received
+                            <span class="movement-badge movement-in">Received</span>
                         {% elif activity.movement_type == 'OUT' %}
-                            Dispatched
+                            <span class="movement-badge movement-out">Dispatched</span>
                         {% else %}
-                            Adjusted
+                            <span class="movement-badge movement-other">Adjusted</span>
                         {% endif %}
                     </span>
 
@@ -369,7 +523,6 @@
 
         </div>
 
-
         <!-- INVENTORY ALERTS -->
 
         <h2 class="section-title">Inventory Alerts</h2>
@@ -380,7 +533,7 @@
 
                 <span class="alert-icon">!</span>
 
-                <div>
+                <div class="alert-content">
                     <h3>Low Stock Alert</h3>
 
                     <p>
@@ -389,7 +542,7 @@
                     </p>
                 </div>
 
-                <span class="alert-status">
+                <span class="alert-status {% if low_stock_alert > 0 %}status-attention{% endif %}">
                     {% if low_stock_alert > 0 %}
                         Attention
                     {% else %}
@@ -399,12 +552,11 @@
 
             </div>
 
-
             <div class="alert">
 
                 <span class="alert-icon">!</span>
 
-                <div>
+                <div class="alert-content">
                     <h3>Overstock Alert</h3>
 
                     <p>
@@ -413,7 +565,7 @@
                     </p>
                 </div>
 
-                <span class="alert-status">
+                <span class="alert-status {% if overstock_alert > 0 %}status-attention{% endif %}">
                     {% if overstock_alert > 0 %}
                         Attention
                     {% else %}
@@ -423,12 +575,11 @@
 
             </div>
 
-
             <div class="alert">
 
                 <span class="alert-icon">!</span>
 
-                <div>
+                <div class="alert-content">
                     <h3>Expiry Alert</h3>
 
                     <p>
@@ -437,7 +588,7 @@
                     </p>
                 </div>
 
-                <span class="alert-status">
+                <span class="alert-status {% if expiry_alert > 0 %}status-attention{% endif %}">
                     {% if expiry_alert > 0 %}
                         Attention
                     {% else %}
